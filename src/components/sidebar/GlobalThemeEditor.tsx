@@ -1,26 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useCourseStore } from '../../store/courseStore';
 import { useTheme } from '../../context/ThemeContext';
 import { GlobalTheme } from '../../types/schema';
-import {
-  Palette,
-  Check,
-  Sparkles,
-  Image as ImageIcon,
-  Type,
-  RefreshCw,
-  Layers,
-  Layout,
-  Eye,
-  Sliders,
-  Shield,
-  Award,
-  Zap,
-  Moon,
-  Sun,
-  Paintbrush,
-  RotateCcw,
-} from 'lucide-react';
+import { Palette, Check, Sparkles, Image as ImageIcon, Type, Eye, Sliders, Moon, Sun, Paintbrush, RotateCcw } from 'lucide-react';
 
 export interface ThemePresetItem {
   name: string;
@@ -150,7 +131,6 @@ export const FONT_PAIRINGS = [
 ];
 
 export const GlobalThemeEditor: React.FC = () => {
-  const { course, applyGlobalTheme } = useCourseStore();
   const { themeMode, themeTokens, setThemeMode, updateThemeTokens, resetTheme } = useTheme();
 
   const [theme, setTheme] = useState<GlobalTheme>(themeTokens);
@@ -264,7 +244,6 @@ export const GlobalThemeEditor: React.FC = () => {
           </button>
         </div>
       </div>
-
 
       {/* Preset Theme Packs */}
       <div>

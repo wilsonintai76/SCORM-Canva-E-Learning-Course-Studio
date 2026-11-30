@@ -1,18 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useCourseStore } from '../../store/courseStore';
-import {
-  X,
-  Image as ImageIcon,
-  Music,
-  RefreshCw,
-  Trash2,
-  ExternalLink,
-  Search,
-  Check,
-  AlertCircle,
-  Layers,
-  ArrowRight,
-} from 'lucide-react';
+import { X, Image as ImageIcon, Music, RefreshCw, Trash2, ExternalLink, Search, Check, AlertCircle, Layers } from 'lucide-react';
 
 interface MediaUsage {
   url: string;

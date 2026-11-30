@@ -4,6 +4,29 @@ Versions follow [Semantic Versioning](https://semver.org/). The version in `pack
 single source of truth: it names the installer, appears in the title bar, and is written into every
 exported SCORM package as a comment, so a package on an LMS can always be traced to a build.
 
+## [1.1.1] - 2026-11-30
+
+### Tooling
+
+- `npm run lint` now type-checks both projects **and** lints with `oxlint`; `npm run lint:all` also
+  reports advisory warnings (accessibility and hook dependencies). ESLint could not be used because
+  the installed TypeScript 7 is ahead of `typescript-eslint`'s supported range.
+- Added Prettier, `.editorconfig`, and `npm run format` / `format:check`.
+- `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch` and `noImplicitOverride` are
+  enabled in `tsconfig.json`; 93 unused imports and 27 dead declarations were removed.
+- Added GitHub Actions CI (type-check, lint, tests, builds) and repaired `package-lock.json` so
+  `npm ci` installs reproducibly.
+- Added `LICENSE` (MIT) and a self-signed code-signing helper at
+  `scripts/create-self-signed-cert.ps1`.
+- Removed the dead second SCORM packager (`zipPackager.ts`); exports have always used
+  `scormBundleService`.
+- Added an error boundary so a render failure offers a reload instead of a blank window.
+
+### Fixes
+
+- The offline course generator now honours the requested course length. It previously always emitted
+  three slides, so asking for 4–6 slides without an API key silently produced three.
+
 ## [1.1.0] - 2026-11-30
 
 ### Course library

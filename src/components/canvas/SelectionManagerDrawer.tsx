@@ -1,48 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useCourseStore } from '../../store/courseStore';
 import { CanvasNode, SavedCustomAsset } from '../../types/schema';
-import {
-  Boxes,
-  X,
-  Check,
-  Lock,
-  Unlock,
-  Eye,
-  EyeOff,
-  Trash2,
-  Copy,
-  AlignLeft,
-  AlignCenterHorizontal,
-  AlignRight,
-  AlignStartVertical,
-  AlignCenterVertical,
-  AlignEndVertical,
-  AlignHorizontalDistributeCenter,
-  AlignVerticalDistributeCenter,
-  ArrowUpToLine,
-  ArrowDownToLine,
-  Type,
-  Image as ImageIcon,
-  Square,
-  HelpCircle,
-  MessageSquare,
-  ChevronDown,
-  ChevronRight,
-  FolderHeart,
-  Layers,
-  MinusCircle,
-  Plus,
-  Crosshair,
-  Ungroup,
-  Sparkles,
-  Edit2,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  ArrowDown,
-  CornerUpLeft,
-  Focus,
-} from 'lucide-react';
+import { Boxes, X, Check, Lock, Unlock, Eye, EyeOff, Trash2, Copy, AlignLeft, AlignCenterHorizontal, AlignRight, AlignStartVertical, AlignCenterVertical, AlignEndVertical, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, ArrowUpToLine, ArrowDownToLine, Type, Image as ImageIcon, Square, HelpCircle, MessageSquare, ChevronDown, ChevronRight, FolderHeart, Layers, MinusCircle, Plus, Ungroup, Sparkles, Edit2, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, CornerUpLeft, Focus } from 'lucide-react';
 
 interface SelectionManagerDrawerProps {
   isOpen: boolean;

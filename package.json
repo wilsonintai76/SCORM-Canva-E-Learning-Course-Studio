@@ -1,7 +1,7 @@
 {
-  "name": "react-example",
+  "name": "scorm-canva-studio",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "type": "module",
   "description": "Visual Canva-style authoring studio for SCORM 1.2 e-learning courses.",
   "author": "SCORM Canva",
@@ -16,7 +16,12 @@
     "pack": "npm run build && npm run build:electron && electron-builder --dir --publish never",
     "dist:win": "npm run build && npm run build:electron && electron-builder --win --publish never",
     "clean": "node -e \"for (const p of ['dist','electron/dist','release']) require('node:fs').rmSync(p,{ recursive: true, force: true })\"",
-    "lint": "tsc --noEmit && tsc -p electron/tsconfig.json",
+    "lint": "tsc --noEmit && tsc -p electron/tsconfig.json && oxlint --quiet src electron",
+    "lint:all": "tsc --noEmit && tsc -p electron/tsconfig.json && oxlint src electron",
+    "lint:fix": "oxlint --fix src electron",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "npm run lint && npm test && npm run build",
     "test": "tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
@@ -37,7 +42,11 @@
     "@types/react-dom": "^19.3.0",
     "electron": "^45.4.1",
     "electron-builder": "^26.18.0",
+    "electron-builder-squirrel-windows": "^26.18.0",
     "esbuild": "^0.28.0",
+    "globals": "^17.14.0",
+    "oxlint": "^1.95.0",
+    "prettier": "^3.10.1",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"

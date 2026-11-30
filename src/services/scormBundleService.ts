@@ -60,7 +60,7 @@ export function validateCourseForScorm(manifest: CourseManifest): ScormValidatio
       warnings.push(`Slide ${pIdx + 1} has no title.`);
     }
 
-    (p.nodes || []).forEach((n, nIdx) => {
+    (p.nodes || []).forEach((n) => {
       if (n.type === 'quiz') {
         totalQuizzes++;
         totalPoints += n.points || 10;

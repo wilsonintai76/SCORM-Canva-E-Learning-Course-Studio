@@ -6,17 +6,7 @@ import {
   ExitAnimationType,
   ElementAnimationConfig,
 } from '../../types/schema';
-import {
-  Zap,
-  Play,
-  ArrowRight,
-  Clock,
-  SlidersHorizontal,
-  Sparkles,
-  ArrowUpRight,
-  ArrowDownLeft,
-  RotateCw,
-} from 'lucide-react';
+import { Zap, Sparkles, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 
 interface Props {
   node: CanvasNode;

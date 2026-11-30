@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useCourseStore } from '../../store/courseStore';
 import { TYPOGRAPHY_PRESETS, TypographyPreset } from '../../data/typographyData';
-import { Type, Sparkles, Plus, Quote, Hash, Layers } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 export const TypographyLibrary: React.FC = () => {
   const { currentPage, updateActivePage } = useCourseStore();

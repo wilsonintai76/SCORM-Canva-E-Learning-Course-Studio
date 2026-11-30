@@ -1,49 +1,21 @@
 import React, { useState } from 'react';
 import { useCourseStore } from '../../store/courseStore';
 import { CanvasNode, TextNode, ImageNode, QuizNode, ShapeNode, CalloutNode } from '../../types/schema';
-import {
-  Layers,
-  Lock,
-  Unlock,
-  Eye,
-  EyeOff,
-  ChevronUp,
-  ChevronDown,
-  ChevronsUp,
-  ChevronsDown,
-  Boxes,
-  Trash2,
-  Copy,
-  Type,
-  Image as ImageIcon,
-  HelpCircle,
-  Square,
-  MessageSquare,
-  GripVertical,
-  Search,
-  Edit2,
-  Check,
-} from 'lucide-react';
+import { Layers, Lock, Unlock, Eye, EyeOff, ChevronUp, ChevronDown, Boxes, Trash2, Type, Image as ImageIcon, HelpCircle, Square, MessageSquare, GripVertical, Search, Check } from 'lucide-react';
 
 export const LayersPanel: React.FC = () => {
   const {
     currentPage,
-    selectedNodeId,
     selectedNodeIds,
     setSelectedNodeId,
-    setSelectedNodeIds,
     toggleNodeSelection,
     toggleLockNode,
     toggleHideNode,
     reorderLayerNodes,
     moveUp,
     moveDown,
-    bringToFront,
-    sendToBack,
     deleteNode,
-    duplicateNode,
     groupNodes,
-    ungroupNodes,
     updateNode,
   } = useCourseStore();
 

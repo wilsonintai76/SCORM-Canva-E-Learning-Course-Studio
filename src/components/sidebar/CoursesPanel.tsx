@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useCourseStore } from '../../store/courseStore';
 import { COURSE_TEMPLATES } from '../../data/templates';
-import { describeProject, formatRelativeTime } from '../../services/projectLibrary';
+import { describeProject } from '../../services/projectLibrary';
 import {
   CheckCircle2,
   Copy,

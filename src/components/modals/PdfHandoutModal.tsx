@@ -1,19 +1,6 @@
 import React, { useState } from 'react';
 import { useCourseStore } from '../../store/courseStore';
-import {
-  X,
-  FileText,
-  Printer,
-  Download,
-  Eye,
-  CheckCircle2,
-  BookOpen,
-  HelpCircle,
-  Clock,
-  Award,
-  Layers,
-  Sparkles,
-} from 'lucide-react';
+import { X, FileText, Printer, Download, CheckCircle2, BookOpen, HelpCircle, Clock } from 'lucide-react';
 
 export const PdfHandoutModal: React.FC = () => {
   const { isPdfModalOpen, setIsPdfModalOpen, course } = useCourseStore();

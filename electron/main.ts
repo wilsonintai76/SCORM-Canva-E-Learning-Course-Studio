@@ -46,6 +46,8 @@ const DIALOG_FILTERS: Record<string, Electron.FileFilter> = {
 function sanitizeFileName(name: string): string {
   const base = path
     .basename(name)
+    // Control characters are stripped deliberately: this value becomes a real Windows filename.
+    // oxlint-disable-next-line no-control-regex
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-')
     .replace(/^\.+/, '')
     .trim();

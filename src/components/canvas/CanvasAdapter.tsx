@@ -35,48 +35,7 @@ import {
   computeMovedPositions,
   ResizeHandle,
 } from '../../utils/canvasTransform';
-import {
-  Zap,
-  Copy,
-  Trash2,
-  ArrowUp,
-  ArrowDown,
-  Hand,
-  MousePointer,
-  ZoomIn,
-  ZoomOut,
-  Maximize2,
-  RotateCcw,
-  Plus,
-  Boxes,
-  Layers,
-  Grid,
-  Lock,
-  Unlock,
-  Volume2,
-  Sparkles,
-  AlignLeft,
-  AlignCenterHorizontal,
-  AlignRight,
-  AlignStartVertical,
-  AlignCenterVertical,
-  AlignEndVertical,
-  AlignHorizontalDistributeCenter,
-  AlignVerticalDistributeCenter,
-  GripVertical,
-  FolderHeart,
-  BookmarkPlus,
-  X,
-  Ruler,
-  Eye,
-  EyeOff,
-  MessageSquare,
-  Check,
-  ChevronLeft,
-  Magnet,
-  CornerUpLeft,
-  Focus,
-} from 'lucide-react';
+import { Zap, Copy, Trash2, ArrowUp, ArrowDown, Hand, MousePointer, ZoomIn, ZoomOut, Maximize2, RotateCcw, Plus, Boxes, Grid, Lock, Unlock, Volume2, Sparkles, AlignLeft, AlignCenterHorizontal, AlignRight, AlignStartVertical, AlignCenterVertical, AlignEndVertical, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, GripVertical, FolderHeart, X, Ruler, Eye, EyeOff, MessageSquare, Check, ChevronLeft, Magnet, CornerUpLeft, Focus } from 'lucide-react';
 
 interface DragState {
   type: 'move' | 'resize' | 'pan' | 'group-resize';
@@ -190,8 +149,8 @@ export const CanvasAdapter: React.FC = () => {
     'patterns' | 'shapes' | 'icons' | 'cards' | 'groups'
   >('patterns');
   const [liveScrubTime, setLiveScrubTime] = useState<number | null>(null);
-  const [snapLineX, setSnapLineX] = useState<number | null>(null);
-  const [snapLineY, setSnapLineY] = useState<number | null>(null);
+  const [, setSnapLineX] = useState<number | null>(null);
+  const [, setSnapLineY] = useState<number | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [dragOverKind, setDragOverKind] = useState<
     'node' | 'layout' | 'asset' | 'typography' | 'quiz' | 'component' | 'file'

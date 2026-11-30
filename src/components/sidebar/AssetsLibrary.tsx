@@ -2,28 +2,7 @@ import React, { useState } from 'react';
 import { useCourseStore } from '../../store/courseStore';
 import { AssetItem } from '../../types/schema';
 import { addMediaBlob } from '../../media/mediaStore';
-import {
-  Shield,
-  Target,
-  Award,
-  Lightbulb,
-  Zap,
-  Terminal,
-  Cpu,
-  Globe,
-  Plus,
-  Trash2,
-  Edit2,
-  CheckSquare,
-  Square,
-  Upload,
-  Search,
-  Sparkles,
-  Layers,
-  Check,
-  X,
-  GripVertical,
-} from 'lucide-react';
+import { Shield, Target, Award, Lightbulb, Zap, Terminal, Cpu, Globe, Trash2, Edit2, CheckSquare, Square, Upload, Search, X } from 'lucide-react';
 
 // Map icon names to Lucide icon components
 const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {

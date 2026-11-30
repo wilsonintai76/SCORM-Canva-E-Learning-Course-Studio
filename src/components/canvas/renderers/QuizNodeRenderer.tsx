@@ -1,6 +1,6 @@
 import React from 'react';
 import { QuizNode } from '../../../types/schema';
-import { CheckCircle2, CircleDot, HelpCircle, CheckSquare, Square, SplitSquareVertical } from 'lucide-react';
+import { CheckCircle2, CircleDot, HelpCircle, CheckSquare, Square } from 'lucide-react';
 
 interface Props {
   node: QuizNode;

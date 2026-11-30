@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useCourseStore } from '../../store/courseStore';
-import { NodeType } from '../../types/schema';
-import { SLIDE_LAYOUTS, SlideLayout } from '../../data/slideLayouts';
+
+import { SLIDE_LAYOUTS } from '../../data/slideLayouts';
 import { AssetsLibrary } from './AssetsLibrary';
 import { TypographyLibrary } from './TypographyLibrary';
 import { TemplatePreviewThumbnail } from './TemplatePreviewThumbnail';
@@ -11,30 +11,7 @@ import { ComponentTemplatesLibrary } from './ComponentTemplatesLibrary';
 import { ResourceLibraryPanel } from './ResourceLibraryPanel';
 import { CoursesPanel } from './CoursesPanel';
 import { LayersPanel } from '../inspector/LayersPanel';
-import {
-  Type,
-  HelpCircle,
-  Image as ImageIcon,
-  Square,
-  MessageSquare,
-  BookOpen,
-  Sparkles,
-  Palette,
-  LayoutGrid,
-  Plus,
-  PlusSquare,
-  Boxes,
-  ArrowRight,
-  GripVertical,
-  Layers,
-  FolderArchive,
-  FolderHeart,
-  Bookmark,
-  Search,
-  X,
-  Frame,
-  MousePointerClick,
-} from 'lucide-react';
+import { Type, HelpCircle, Image as ImageIcon, Square, MessageSquare, BookOpen, Sparkles, Palette, LayoutGrid, Plus, PlusSquare, Boxes, ArrowRight, GripVertical, Layers, FolderArchive, FolderHeart, Search, X, Frame, MousePointerClick } from 'lucide-react';
 
 export const LeftSidebar: React.FC = () => {
   const {

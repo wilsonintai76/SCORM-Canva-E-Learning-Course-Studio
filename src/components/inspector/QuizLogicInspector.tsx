@@ -1,17 +1,7 @@
 import React from 'react';
-import { QuizNode, QuizLogicConfig, Page } from '../../types/schema';
+import { QuizNode, QuizLogicConfig } from '../../types/schema';
 import { useCourseStore } from '../../store/courseStore';
-import {
-  HelpCircle,
-  CheckCircle2,
-  XCircle,
-  GitBranch,
-  ArrowRight,
-  RotateCcw,
-  Sparkles,
-  AlertCircle,
-  Plus,
-} from 'lucide-react';
+import { HelpCircle, CheckCircle2, XCircle, GitBranch, Sparkles } from 'lucide-react';
 
 interface Props {
   node: QuizNode;

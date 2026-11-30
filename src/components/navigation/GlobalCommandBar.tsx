@@ -1,37 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useCourseStore } from '../../store/courseStore';
-import { SLIDE_LAYOUTS, SlideLayout } from '../../data/slideLayouts';
-import {
-  Search,
-  FileText,
-  Type,
-  HelpCircle,
-  Image as ImageIcon,
-  Square,
-  MessageSquare,
-  Zap,
-  Sparkles,
-  Play,
-  Download,
-  ShieldCheck,
-  GitBranch,
-  Layers,
-  History,
-  Terminal,
-  Ruler,
-  Grid,
-  Sliders,
-  LayoutGrid,
-  X,
-  ArrowRight,
-  CornerDownLeft,
-  Command,
-  Database,
-  Crosshair,
-  RotateCcw,
-  Settings,
-  Palette,
-} from 'lucide-react';
+import { SLIDE_LAYOUTS } from '../../data/slideLayouts';
+import { Search, FileText, Type, HelpCircle, Image as ImageIcon, Square, MessageSquare, Zap, Sparkles, Play, Download, ShieldCheck, GitBranch, Layers, History, Terminal, Ruler, Grid, Sliders, LayoutGrid, X, CornerDownLeft, Command, Database, Crosshair, RotateCcw, Settings, Palette } from 'lucide-react';
 
 interface CommandItem {
   id: string;

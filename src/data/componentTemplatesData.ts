@@ -1,11 +1,4 @@
-import {
-  CanvasNode,
-  TextNode,
-  ImageNode,
-  QuizNode,
-  ShapeNode,
-  CalloutNode,
-} from '../types/schema';
+import { TextNode, ImageNode, QuizNode, ShapeNode, CalloutNode } from '../types/schema';
 
 export type TemplateNode =
   | Omit<TextNode, 'id'>

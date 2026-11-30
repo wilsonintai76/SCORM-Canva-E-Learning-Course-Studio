@@ -7,22 +7,7 @@ import {
   ScormValidationResult,
 } from '../../services/scormBundleService';
 import { saveBlobWithDialog } from '../../utils/saveFile';
-import {
-  X,
-  Download,
-  CheckCircle2,
-  AlertTriangle,
-  FileText,
-  FolderArchive,
-  Copy,
-  Check,
-  FileCode,
-  ShieldCheck,
-  Package,
-  Eye,
-  Folder,
-  FolderOpen,
-} from 'lucide-react';
+import { X, Download, CheckCircle2, AlertTriangle, FileText, FolderArchive, Copy, Check, FileCode, ShieldCheck, Package, Eye, FolderOpen } from 'lucide-react';
 
 export const ScormExportModal: React.FC = () => {
   const { isExportModalOpen, setIsExportModalOpen, course } = useCourseStore();

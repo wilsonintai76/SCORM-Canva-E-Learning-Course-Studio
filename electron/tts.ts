@@ -47,7 +47,7 @@ export async function listTtsVoices(): Promise<TtsVoice[]> {
     return voices;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Could not load voices: ${message}`);
+    throw new Error(`Could not load voices: ${message}`, { cause: error });
   } finally {
     try {
       client.close();

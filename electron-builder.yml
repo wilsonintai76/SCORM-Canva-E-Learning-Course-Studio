@@ -36,3 +36,6 @@ nsis:
   uninstallDisplayName: SCORM Canva Studio
   # Course files live in %APPDATA%; never delete them on uninstall.
   deleteAppDataOnUninstall: false
+
+# Signing is optional. Set CSC_LINK (path to the .pfx) and CSC_KEY_PASSWORD to enable it;
+# scripts/create-self-signed-cert.ps1 generates a throwaway certificate for testing.

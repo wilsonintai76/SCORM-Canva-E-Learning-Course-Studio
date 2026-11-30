@@ -1,6 +1,6 @@
 import type { CourseManifest } from '../types/schema';
 import { dehydrateManifest } from '../media/mediaStore';
-import { copyTitle, makeProjectId, sortProjects } from './projectMeta';
+import { makeProjectId, sortProjects } from './projectMeta';
 
 export type ProjectSummary = {
   id: string;
@@ -24,7 +24,7 @@ function bridge() {
 }
 
 /** Projects live as JSON files in the desktop app, and in localStorage in a browser tab. */
-function useDesktop(): boolean {
+function hasDesktopBackend(): boolean {
   return Boolean(bridge()?.projectsList);
 }
 
@@ -48,7 +48,7 @@ function writeBrowserIndex(projects: ProjectSummary[]): void {
 
 export async function listProjects(): Promise<ProjectSummary[]> {
   const desktop = bridge();
-  if (useDesktop() && desktop) {
+  if (hasDesktopBackend() && desktop) {
     const result = await desktop.projectsList();
     return result.ok ? sortProjects(result.projects) : [];
   }
@@ -76,7 +76,7 @@ export async function saveProject(
   const json = JSON.stringify(project);
 
   const desktop = bridge();
-  if (useDesktop() && desktop) {
+  if (hasDesktopBackend() && desktop) {
     const result = await desktop.projectsSave(id, json);
     if (!result.ok) throw new Error(result.error || 'Could not save the project');
     return project;
@@ -104,7 +104,7 @@ export async function loadProject(id: string): Promise<StoredProject | null> {
   const desktop = bridge();
   let json: string | null = null;
 
-  if (useDesktop() && desktop) {
+  if (hasDesktopBackend() && desktop) {
     const result = await desktop.projectsLoad(id);
     json = result.ok ? result.json : null;
   } else {
@@ -123,7 +123,7 @@ export async function loadProject(id: string): Promise<StoredProject | null> {
 
 export async function deleteProject(id: string): Promise<void> {
   const desktop = bridge();
-  if (useDesktop() && desktop) {
+  if (hasDesktopBackend() && desktop) {
     await desktop.projectsDelete(id);
     return;
   }

@@ -1,26 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import {
-  BringToFront,
-  SendToBack,
-  ArrowUp,
-  ArrowDown,
-  Copy,
-  Trash2,
-  Lock,
-  Unlock,
-  Boxes,
-  Layers,
-  AlignLeft,
-  AlignCenterHorizontal,
-  AlignRight,
-  AlignStartVertical,
-  AlignCenterVertical,
-  AlignEndVertical,
-  AlignEndHorizontal,
-  AlignHorizontalDistributeCenter,
-  AlignVerticalDistributeCenter,
-  FolderHeart,
-} from 'lucide-react';
+import { BringToFront, SendToBack, ArrowUp, ArrowDown, Copy, Trash2, Lock, Unlock, Boxes, Layers, AlignLeft, AlignCenterHorizontal, AlignRight, AlignStartVertical, AlignCenterVertical, AlignEndVertical, AlignEndHorizontal, AlignHorizontalDistributeCenter, FolderHeart } from 'lucide-react';
 import { CanvasNode } from '../../types/schema';
 
 export interface CanvasContextMenuProps {

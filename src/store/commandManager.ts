@@ -3,7 +3,7 @@
  * Encapsulates canvas mutations as reversible Command objects.
  */
 
-import { CanvasNode, CourseManifest, Page } from '../types/schema';
+import { CanvasNode, CourseManifest } from '../types/schema';
 
 export interface Command {
   readonly id: string;
@@ -30,7 +30,6 @@ export class AddNodeCommand implements Command {
 
   constructor(
     private getCourse: () => CourseManifest,
-    private setCourse: (c: CourseManifest) => void,
     private getPageIndex: () => number,
     private setSelectedNodeIds: (ids: string[]) => void,
     private notify: () => void,
@@ -81,7 +80,6 @@ export class DeleteNodeCommand implements Command {
 
   constructor(
     private getCourse: () => CourseManifest,
-    private setCourse: (c: CourseManifest) => void,
     private getPageIndex: () => number,
     private setSelectedNodeIds: (ids: string[]) => void,
     private notify: () => void,
@@ -150,7 +148,6 @@ export class UpdateNodeCommand implements Command {
 
   constructor(
     private getCourse: () => CourseManifest,
-    private setCourse: (c: CourseManifest) => void,
     private getPageIndex: () => number,
     private notify: () => void,
     private nodeId: string,

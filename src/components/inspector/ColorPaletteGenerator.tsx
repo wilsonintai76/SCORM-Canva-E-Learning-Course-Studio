@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { generateColorHarmonies } from '../../utils/colorPaletteGenerator';
-import { Palette, Sparkles, Copy, Check } from 'lucide-react';
+import { Palette } from 'lucide-react';
 
 interface ColorPaletteGeneratorProps {
   baseColor: string;
@@ -13,17 +13,7 @@ export const ColorPaletteGenerator: React.FC<ColorPaletteGeneratorProps> = ({
   onApplyColor,
   label = 'Color Palette Generator',
 }) => {
-  const [copiedColor, setCopiedColor] = useState<string | null>(null);
-
-  // Generate harmonized color palettes from the base color
   const harmonies = generateColorHarmonies(baseColor || '#3b82f6');
-
-  const handleCopy = (color: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    navigator.clipboard.writeText(color);
-    setCopiedColor(color);
-    setTimeout(() => setCopiedColor(null), 2000);
-  };
 
   return (
     <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-3">

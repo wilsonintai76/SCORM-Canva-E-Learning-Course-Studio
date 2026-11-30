@@ -2,22 +2,7 @@ import React, { useState } from 'react';
 import { useCourseStore } from '../../store/courseStore';
 import { COMPONENT_TEMPLATES, ComponentTemplateItem } from '../../data/componentTemplatesData';
 import { CanvasNode } from '../../types/schema';
-import {
-  Boxes,
-  HelpCircle,
-  Sparkles,
-  ListOrdered,
-  Columns,
-  UserCheck,
-  Award,
-  BookOpen,
-  FileText,
-  Search,
-  X,
-  Layers,
-  ArrowRight,
-  GripVertical,
-} from 'lucide-react';
+import { Boxes, HelpCircle, Sparkles, ListOrdered, Columns, UserCheck, Award, BookOpen, FileText, Search, X, ArrowRight } from 'lucide-react';
 
 const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
   HelpCircle,

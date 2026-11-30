@@ -1,6 +1,6 @@
 import React from 'react';
 import { useCourseStore } from '../../store/courseStore';
-import { X, Grid, Check, Sparkles, Sliders } from 'lucide-react';
+import { X, Grid } from 'lucide-react';
 
 const COLOR_PRESETS = [
   { label: 'Slate Muted', val: '#334155' },

@@ -104,7 +104,6 @@ export const TopNavBar: React.FC = () => {
     openSyllabusBuilder,
     openNarration,
     openScormImport,
-    setIsAiPaletteOpen,
     openAiPalette,
     exportProjectJson,
     startNewCourse,

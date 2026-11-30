@@ -1,4 +1,5 @@
-import React from 'react';
+
+import type { CourseManifest, NodeType } from '../../types/schema';
 import {
   Crosshair,
   Database,
@@ -33,7 +34,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { QuickActionItem } from '../../utils/quickActions';
-import type { CourseManifest, NodeType, Page } from '../../types/schema';
+
 import type { InspectorTab, SidebarTab } from '../../store/courseStore';
 
 /**

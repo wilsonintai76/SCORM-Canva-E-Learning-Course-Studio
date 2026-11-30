@@ -1,17 +1,7 @@
 import React, { useMemo } from 'react';
 import { useCourseStore } from '../../store/courseStore';
 import { auditCourseAccessibility, AccessibilityIssue } from '../../utils/accessibilityAuditor';
-import {
-  ShieldAlert,
-  ShieldCheck,
-  AlertTriangle,
-  CheckCircle2,
-  X,
-  ExternalLink,
-  Wand2,
-  Eye,
-  Info,
-} from 'lucide-react';
+import { ShieldAlert, ShieldCheck, AlertTriangle, CheckCircle2, X, Wand2, Eye, Info } from 'lucide-react';
 
 export const AccessibilityModal: React.FC = () => {
   const {

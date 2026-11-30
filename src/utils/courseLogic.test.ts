@@ -98,7 +98,6 @@ test('history tracking: pushUndo records history and supports undo and redo', as
   assert.ok(globalCourseStore.getState().canUndo);
   assert.ok(globalCourseStore.getState().undoCount >= 1);
 
-  const prevUndoCount = globalCourseStore.getState().undoCount;
   globalCourseStore.updateManifest({ title: 'Changed Course Title For Test' });
   assert.equal(globalCourseStore.getState().course.title, 'Changed Course Title For Test');
 
@@ -391,7 +390,6 @@ test('AddNodeCommand, DeleteNodeCommand & UpdateNodeCommand: reverse visual canv
   // 1. AddNodeCommand
   const addCmd = new AddNodeCommand(
     () => mockCourse,
-    (c) => { Object.assign(mockCourse, c); },
     () => 0,
     (ids) => { selectedIds = ids; },
     notify,
@@ -403,6 +401,7 @@ test('AddNodeCommand, DeleteNodeCommand & UpdateNodeCommand: reverse visual canv
   assert.equal(mockCourse.pages[0].nodes.length, 1);
   assert.equal(mockCourse.pages[0].nodes[0].id, 'node_alpha');
   assert.deepEqual(selectedIds, ['node_alpha']);
+  assert.equal(notifyCalled, 1, 'adding a node should notify the editor once');
 
   // Undo add
   addCmd.undo();
@@ -415,7 +414,6 @@ test('AddNodeCommand, DeleteNodeCommand & UpdateNodeCommand: reverse visual canv
   // 2. UpdateNodeCommand
   const updateCmd = new UpdateNodeCommand(
     () => mockCourse,
-    (c) => { Object.assign(mockCourse, c); },
     () => 0,
     notify,
     'node_alpha',
@@ -439,7 +437,6 @@ test('AddNodeCommand, DeleteNodeCommand & UpdateNodeCommand: reverse visual canv
   // 3. DeleteNodeCommand
   const deleteCmd = new DeleteNodeCommand(
     () => mockCourse,
-    (c) => { Object.assign(mockCourse, c); },
     () => 0,
     (ids) => { selectedIds = ids; },
     notify,
@@ -636,7 +633,6 @@ test('MyAssets: saveSelectionToMyAssets, addMyAssetToCanvas, rename and delete',
   assert.equal(globalCourseStore.getState().myAssets.find((a) => a.id === savedAsset.id)?.name, 'Updated Compliance Card');
 
   // Insert asset to canvas at specific location
-  const initialNodeCount = globalCourseStore.getState().course.pages[0].nodes.length;
   const insertedNodes = globalCourseStore.addMyAssetToCanvas(savedAsset.id, { x: 500, y: 400 });
 
   assert.equal(insertedNodes.length, 2);

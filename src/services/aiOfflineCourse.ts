@@ -103,69 +103,146 @@ import { CourseManifest, Page } from '../types/schema';
     ],
   });
 
-  // Slide 2: Core Frameworks
-  pages.push({
-    id: 'p_ai_2',
-    title: 'Core Principles & Framework',
-    width: 960,
-    height: 540,
-    background: {
-      type: 'color',
-      value: '#f8fafc',
+  // Content slides: enough of them to honour the requested course length.
+  const contentSections = [
+    {
+      title: 'Core Principles & Framework',
+      heading: `Fundamental Pillars of ${cleanTopic}`,
+      pillars: [
+        {
+          title: 'Pillar 1: Analysis',
+          content:
+            'Systematically assess current operating benchmarks, baseline metrics, and risk factors before implementing changes.',
+          variant: 'info' as const,
+        },
+        {
+          title: 'Pillar 2: Implementation',
+          content:
+            'Deploy modular, repeatable procedures. Emphasize continuous quality checks and proactive communication.',
+          variant: 'tip' as const,
+        },
+        {
+          title: 'Pillar 3: Governance',
+          content:
+            'Document standards clearly, establish audits, and track performance indicators against organizational objectives.',
+          variant: 'warning' as const,
+        },
+      ],
     },
-    nodes: [
-      {
-        id: 't_c2_head',
-        type: 'text',
-        x: 60,
-        y: 50,
-        width: 840,
-        height: 45,
-        content: `Fundamental Pillars of ${cleanTopic}`,
-        fontSize: 28,
-        fontWeight: 'bold',
-        color: '#0f172a',
-        textAlign: 'left',
-        zIndex: 2,
+    {
+      title: 'Applying It Day To Day',
+      heading: `Putting ${cleanTopic} Into Practice`,
+      pillars: [
+        {
+          title: 'Prepare',
+          content:
+            'Check tools, permissions and the environment before starting. Most incidents trace back to skipped preparation.',
+          variant: 'info' as const,
+        },
+        {
+          title: 'Perform',
+          content:
+            'Follow the agreed procedure in order. Stop and escalate when a step does not match the expected result.',
+          variant: 'tip' as const,
+        },
+        {
+          title: 'Record',
+          content:
+            'Log what was done, by whom and when. Records prove compliance and feed the next improvement cycle.',
+          variant: 'warning' as const,
+        },
+      ],
+    },
+    {
+      title: 'Common Pitfalls',
+      heading: `Where ${cleanTopic} Usually Goes Wrong`,
+      pillars: [
+        {
+          title: 'Rushing',
+          content:
+            'Skipping checks under time pressure is the most common cause of avoidable error. Build the check into the task.',
+          variant: 'warning' as const,
+        },
+        {
+          title: 'Assumptions',
+          content:
+            'Unspoken expectations cause most handover failures. Confirm in writing what "done" means.',
+          variant: 'info' as const,
+        },
+        {
+          title: 'No Feedback',
+          content:
+            'Without a reporting loop, the same issue recurs. Always close the loop on reported problems.',
+          variant: 'tip' as const,
+        },
+      ],
+    },
+    {
+      title: 'Sustaining Improvement',
+      heading: `Keeping ${cleanTopic} Reliable Over Time`,
+      pillars: [
+        {
+          title: 'Measure',
+          content: 'Track a small number of indicators consistently rather than many indicators badly.',
+          variant: 'info' as const,
+        },
+        {
+          title: 'Review',
+          content: 'Schedule periodic reviews and treat findings as improvements rather than blame.',
+          variant: 'tip' as const,
+        },
+        {
+          title: 'Refresh',
+          content: 'Update training and procedures when tools, rules or people change.',
+          variant: 'warning' as const,
+        },
+      ],
+    },
+  ];
+
+  const contentSlideCount = Math.max(1, count - 2);
+  for (let index = 0; index < contentSlideCount; index += 1) {
+    const section = contentSections[index % contentSections.length];
+    const suffix = index === 0 ? '' : ` ${index + 1}`;
+    pages.push({
+      id: `p_ai_${index + 2}`,
+      title: index === 0 ? section.title : `${section.title} (${index + 1})`,
+      width: 960,
+      height: 540,
+      background: {
+        type: 'color',
+        value: '#f8fafc',
       },
-      {
-        id: 'call_p1',
-        type: 'callout',
-        x: 60,
-        y: 130,
-        width: 260,
-        height: 330,
-        variant: 'info',
-        title: 'Pillar 1: Analysis',
-        content: 'Systematically assess current operating benchmarks, baseline metrics, and risk factors before implementing changes.',
-        zIndex: 2,
-      },
-      {
-        id: 'call_p2',
-        type: 'callout',
-        x: 350,
-        y: 130,
-        width: 260,
-        height: 330,
-        variant: 'tip',
-        title: 'Pillar 2: Implementation',
-        content: 'Deploy modular, repeatable procedures. Emphasize continuous quality checks and proactive communication.',
-        zIndex: 2,
-      },
-      {
-        id: 'call_p3',
-        type: 'callout',
-        x: 640,
-        y: 130,
-        width: 260,
-        height: 330,
-        variant: 'warning',
-        title: 'Pillar 3: Governance',
-        content: 'Document standards clearly, establish audits, and track performance indicators against organizational objectives.',
-        zIndex: 2,
-      },
-    ],
-  });
+      nodes: [
+        {
+          id: `t_c${index}_head`,
+          type: 'text',
+          x: 60,
+          y: 50,
+          width: 840,
+          height: 45,
+          content: `${section.heading}${suffix}`,
+          fontSize: 28,
+          fontWeight: 'bold',
+          color: '#0f172a',
+          textAlign: 'left',
+          zIndex: 2,
+        },
+        ...section.pillars.map((pillar, pillarIndex) => ({
+          id: `call_${index}_${pillarIndex}`,
+          type: 'callout' as const,
+          x: 60 + pillarIndex * 290,
+          y: 130,
+          width: 260,
+          height: 330,
+          variant: pillar.variant,
+          title: pillar.title,
+          content: pillar.content,
+          zIndex: 2,
+        })),
+      ],
+    });
+  }
 
   // Slide 3: Knowledge Evaluation Quiz
   pages.push({

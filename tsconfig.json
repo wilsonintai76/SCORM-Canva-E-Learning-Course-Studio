@@ -22,7 +22,11 @@
       ]
     },
     "allowImportingTsExtensions": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
     "noEmit": true
   },
-  "exclude": ["dist", "electron"]
+  "exclude": ["dist", "electron", "release"]
 }

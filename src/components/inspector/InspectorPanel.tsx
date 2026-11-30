@@ -16,40 +16,7 @@ import { AudioNarrationInspector } from './AudioNarrationInspector';
 import { LayersPanel } from './LayersPanel';
 import { AnimationInspector } from './AnimationInspector';
 import { DesignTokensPanel } from './DesignTokensPanel';
-import {
-  Layers,
-  Sliders,
-  FileText,
-  Settings2,
-  Trash2,
-  Copy,
-  ArrowUp,
-  ArrowDown,
-  ChevronsUp,
-  ChevronsDown,
-  ChevronUp,
-  ChevronDown,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
-  AlignVerticalJustifyStart,
-  AlignVerticalJustifyCenter,
-  AlignVerticalJustifyEnd,
-  AlignHorizontalDistributeCenter,
-  AlignVerticalDistributeCenter,
-  Sparkles,
-  Boxes,
-  Lock,
-  Unlock,
-  Code2,
-  Palette,
-  HelpCircle,
-  Activity,
-  Volume2,
-  FolderHeart,
-  BookmarkPlus,
-  Zap,
-} from 'lucide-react';
+import { Layers, Sliders, FileText, Settings2, Trash2, Copy, ArrowUp, ArrowDown, ChevronsUp, ChevronsDown, ChevronUp, ChevronDown, AlignLeft, AlignCenter, AlignRight, AlignVerticalJustifyStart, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, Sparkles, Boxes, Lock, Unlock, Code2, Palette, HelpCircle, FolderHeart, Zap } from 'lucide-react';
 
 export const InspectorPanel: React.FC = () => {
   const {
@@ -60,12 +27,10 @@ export const InspectorPanel: React.FC = () => {
     selectedNode,
     groupNodes,
     ungroupNodes,
-    transformGroup,
     scaleGroup,
     saveSelectionToMyAssets,
     toggleLockNode,
     updateNode,
-    pushUndo,
     deleteNode,
     duplicateNode,
     bringToFront,

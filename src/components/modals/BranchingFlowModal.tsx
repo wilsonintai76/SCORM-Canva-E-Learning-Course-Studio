@@ -1,20 +1,7 @@
 import React, { useState } from 'react';
 import { useCourseStore } from '../../store/courseStore';
 import { BranchingConnection } from '../../types/schema';
-import {
-  X,
-  GitBranch,
-  Plus,
-  Trash2,
-  ArrowRight,
-  HelpCircle,
-  CheckCircle2,
-  XCircle,
-  Compass,
-  Shuffle,
-  Sparkles,
-  Info,
-} from 'lucide-react';
+import { X, GitBranch, Plus, Trash2, ArrowRight, Compass, Info } from 'lucide-react';
 
 export const BranchingFlowModal: React.FC = () => {
   const {
@@ -23,7 +10,6 @@ export const BranchingFlowModal: React.FC = () => {
     course,
     addBranchingConnection,
     deleteBranchingConnection,
-    setActivePage,
   } = useCourseStore();
 
   const [fromPageId, setFromPageId] = useState<string>(course.pages[0]?.id || '');
@@ -40,8 +26,6 @@ export const BranchingFlowModal: React.FC = () => {
     e.preventDefault();
     if (!fromPageId || !toPageId || fromPageId === toPageId) return;
 
-    const fromPage = course.pages.find((p) => p.id === fromPageId);
-    const toPage = course.pages.find((p) => p.id === toPageId);
 
     const defaultLabel =
       condition === 'passed'
@@ -161,7 +145,6 @@ export const BranchingFlowModal: React.FC = () => {
                 const isSelected = selectedSlideId === page.id;
                 const hasQuiz = page.nodes.some((n) => n.type === 'quiz');
                 const outRoutes = branching.filter((b) => b.fromPageId === page.id);
-                const inRoutes = branching.filter((b) => b.toPageId === page.id);
 
                 return (
                   <div

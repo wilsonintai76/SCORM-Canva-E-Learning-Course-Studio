@@ -12,7 +12,6 @@ coverage/
 !/build/icon.ico
 
 # local tooling artifacts
-.aistudio/
 .DS_Store
 *.log
 
@@ -21,6 +20,8 @@ coverage/
 .env.*
 !.env.example
 *ai-keys.json
+*.pfx
+*.p12
 
 # local reference material (third-party curriculum PDFs)
 sample/

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { encodeSuspendData, decodeSuspendData, DEFAULT_SUSPEND_PAYLOAD } from './suspend';
+import { encodeSuspendData, decodeSuspendData } from './suspend';
 
 test('encodeSuspendData and decodeSuspendData roundtrip properly', () => {
   const payload = {

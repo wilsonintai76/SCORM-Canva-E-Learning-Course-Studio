@@ -21,7 +21,7 @@ export interface PdfTextLine {
 }
 
 const NO_SPACE_BEFORE = /^[,.;:!?)\]}%’”»…]/;
-const NO_SPACE_AFTER = /[(\[{“‘«/]$/;
+const NO_SPACE_AFTER = /[([{“‘«/]$/;
 
 function needsSpace(gap: number, previous: string, current: string, fontSize: number): boolean {
   if (!previous || !current) return false;

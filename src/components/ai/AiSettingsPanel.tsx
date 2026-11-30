@@ -24,7 +24,7 @@ export const AiSettingsPanel: React.FC<Props> = ({ onSettingsChange }) => {
   const [settings, setSettings] = useState<AiSettings>(() => loadAiSettings());
   const [apiKey, setApiKey] = useState('');
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
-  const [encrypted, setEncrypted] = useState<boolean | null>(null);
+  const [, setEncrypted] = useState<boolean | null>(null);
   const [savedNotice, setSavedNotice] = useState('');
   const [localModels, setLocalModels] = useState<string[]>([]);
 

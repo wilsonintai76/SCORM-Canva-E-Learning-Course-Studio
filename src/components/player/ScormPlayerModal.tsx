@@ -5,22 +5,9 @@ import { ScormLessonStatus, resolveLessonStatus } from '../../scorm/completion';
 import { sanitizeEmbedUrl } from '../../scorm/embed';
 import { isHotspotAnswerCorrect } from '../../scorm/hotspot';
 import { NarrationPlayer } from './NarrationPlayer';
-import { CanvasNode, HotspotNode, QuizNode } from '../../types/schema';
+import { HotspotNode, QuizNode } from '../../types/schema';
 import { interpolateVariables } from '../../utils/variableInterpolator';
-import {
-  X,
-  ChevronLeft,
-  ChevronRight,
-  RotateCcw,
-  CheckCircle2,
-  AlertCircle,
-  HelpCircle,
-  CircleDot,
-  CheckSquare,
-  Square,
-  Terminal,
-  Trophy,
-} from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, RotateCcw, CheckCircle2, AlertCircle, HelpCircle, CircleDot, CheckSquare, Square, Terminal } from 'lucide-react';
 
 export const ScormPlayerModal: React.FC = () => {
   const { isPreviewOpen, setIsPreviewOpen, course } = useCourseStore();

@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
 import { TopNavBar } from './components/navigation/TopNavBar';
 import { LeftSidebar } from './components/sidebar/LeftSidebar';
 import { CanvasAdapter } from './components/canvas/CanvasAdapter';
@@ -27,10 +26,12 @@ import { NarrationModal } from './components/modals/NarrationModal';
 import { ScormImportModal } from './components/modals/ScormImportModal';
 import { GlobalCommandBar } from './components/navigation/GlobalCommandBar';
 import { DesktopMenuBridge } from './components/desktop/DesktopMenuBridge';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 export default function App() {
   return (
-    <div className="w-screen h-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden font-sans">
+    <ErrorBoundary>
+      <div className="w-screen h-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden font-sans">
       {/* Top Application Bar */}
       <TopNavBar />
 
@@ -63,6 +64,7 @@ export default function App() {
       <SyllabusBuilderModal />
       <NarrationModal />
       <ScormImportModal />
-    </div>
+      </div>
+    </ErrorBoundary>
   );
 }

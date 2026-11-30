@@ -1,6 +1,6 @@
 import React from 'react';
 import { CanvasNode, Page, PageTransition } from '../../types/schema';
-import { Play, Sparkles, MoveRight, ZoomIn, Eye, Activity } from 'lucide-react';
+import { Activity } from 'lucide-react';
 
 interface Props {
   node?: CanvasNode;

@@ -1,7 +1,7 @@
 /**
  * WCAG 2.1 Accessibility Auditor for SCORM Canva Slides
  */
-import { CourseManifest, CanvasNode, TextNode, ImageNode, QuizNode } from '../types/schema';
+import { CourseManifest, TextNode, ImageNode, QuizNode } from '../types/schema';
 import { hexToRgb } from './colorPaletteGenerator';
 
 export interface AccessibilityIssue {

@@ -1,4 +1,4 @@
-import { Scorm12Api, ScormLogEntry, ScormLessonStatus } from './types';
+import { Scorm12Api, ScormLogEntry } from './types';
 
 export class MockScorm12Engine implements Scorm12Api {
   private initialized = false;

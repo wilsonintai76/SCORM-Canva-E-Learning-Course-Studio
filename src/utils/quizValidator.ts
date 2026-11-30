@@ -4,8 +4,6 @@
  * before applying quiz templates or nodes to the canvas.
  */
 
-import { QuizNode, QuizOption } from '../types/schema';
-
 export interface QuizValidationError {
   field: string;
   message: string;
@@ -83,7 +81,6 @@ export function validateQuizConfig(quiz: QuizInputConfig | null | undefined): Qu
   } else {
     // 3. Inspect Individual Answer Choices
     let correctCount = 0;
-    let missingTextCount = 0;
     let missingFeedbackCount = 0;
 
     options.forEach((opt, idx) => {
@@ -91,7 +88,6 @@ export function validateQuizConfig(quiz: QuizInputConfig | null | undefined): Qu
       const text = opt.text ? String(opt.text).trim() : '';
 
       if (!text) {
-        missingTextCount++;
         errors.push({
           field: `options[${idx}].text`,
           message: `Answer choice #${optionNum} has empty or blank text.`,

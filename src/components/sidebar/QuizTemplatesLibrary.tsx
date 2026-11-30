@@ -1,17 +1,8 @@
 import React from 'react';
-import { useCourseStore, globalCourseStore } from '../../store/courseStore';
+import { useCourseStore } from '../../store/courseStore';
 import { QuizNode, CanvasNode } from '../../types/schema';
-import {
-  HelpCircle,
-  CheckCircle2,
-  AlertTriangle,
-  SplitSquareVertical,
-  ArrowRight,
-  Layers,
-  Sparkles,
-  ShieldCheck,
-} from 'lucide-react';
-import { validateQuizConfig, QuizValidationResult } from '../../utils/quizValidator';
+import { HelpCircle, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { validateQuizConfig } from '../../utils/quizValidator';
 
 export interface QuizTemplateItem {
   id: string;
@@ -235,7 +226,6 @@ export const QuizTemplatesLibrary: React.FC = () => {
 
       <div className="space-y-2.5">
         {QUIZ_TEMPLATES.map((tmpl) => {
-          const val = validateQuizConfig(tmpl);
           return (
             <div
               key={tmpl.id}

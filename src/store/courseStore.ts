@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import {
   CourseManifest,
   Page,
@@ -45,14 +45,7 @@ import {
   type ProjectSummary,
 } from '../services/projectLibrary';
 import { copyTitle } from '../services/projectMeta';
-import {
-  globalCommandManager,
-  Command,
-  CourseSnapshotCommand,
-  AddNodeCommand,
-  DeleteNodeCommand,
-  UpdateNodeCommand,
-} from './commandManager';
+import { globalCommandManager, Command, CourseSnapshotCommand } from './commandManager';
 
 export const DEFAULT_MY_ASSETS: SavedCustomAsset[] = DEFAULT_RESOURCE_ASSETS;
 

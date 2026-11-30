@@ -1,4 +1,4 @@
-﻿# SCORM Canva — E-Learning Course Studio
+# SCORM Canva — E-Learning Course Studio
 
 A Canva-style visual authoring studio for **SCORM 1.2** e-learning courses: slide canvas, interactive
 quizzes, branching, live SCORM player simulation, and one-click `.zip` packaging for any LMS.
@@ -11,22 +11,54 @@ Runs as a Windows desktop app (Electron) or in a browser.
 ## Development
 
 ```bash
-npm install
-npm run dev        # browser preview on http://localhost:3000
-npm test           # unit tests (node:test via tsx)
-npm run lint       # type-check the app and the Electron sources
+npm ci                 # install exactly what the lockfile pins
+npm run dev            # browser dev server on http://localhost:3000
+npm run desktop        # build + run the Electron app
 ```
+
+Quality gates (the same checks CI runs on every push):
+
+```bash
+npm run lint           # tsc (both projects) + oxlint — errors only
+npm run lint:all       # the same, plus advisory warnings
+npm test               # unit tests (node:test via tsx)
+npm run verify         # lint + test + build in one go
+npm run format         # Prettier write; format:check verifies formatting
+```
+
+ESLint is deliberately not used: it cannot run against TypeScript 7 yet, because
+`typescript-eslint` supports `<6.1.0`. `oxlint` parses TypeScript natively and covers the same
+correctness rules. Revisit once `typescript-eslint` ships TypeScript 7 support.
 
 ## Desktop app
 
 ```bash
 npm run desktop    # build + launch the Electron shell (loads the real build from dist/)
 npm run pack       # unpacked build in release/win-unpacked (fast smoke test)
-npm run dist:win   # per-machine NSIS installer in release/
 ```
 
-The installer is unsigned; Windows SmartScreen will warn on first run until a code-signing
-certificate is configured.
+## Building and signing the Windows installer
+
+```bash
+npm run dist:win
+```
+
+The installer is named from `package.json` (`SCORM Canva Studio-<version>-Setup.exe`) and the version
+appears in the title bar plus a comment at the top of every exported SCORM package.
+
+Unsigned builds trigger Windows SmartScreen ("unknown publisher"). To produce a signed build:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/create-self-signed-cert.ps1
+$env:CSC_LINK='build\scorm-canva-selfsigned.pfx'
+$env:CSC_KEY_PASSWORD='scorm-canva-dev'
+npm run dist:win
+```
+
+A self-signed certificate only removes the warning for people who explicitly trust that
+certificate — usually just you, for testing. Distributing to others needs a certificate from a
+public CA; electron-builder picks it up through the same two environment variables. Never commit a
+`.pfx` file (`.gitignore` already blocks it).
 
 ## Importing PDFs
 
