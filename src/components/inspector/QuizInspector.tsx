@@ -156,7 +156,6 @@ export const QuizInspector: React.FC<Props> = ({ node, onUpdate }) => {
           <option value="single">Multiple Choice (Single Answer)</option>
           <option value="multiple">Multiple Select (Check All That Apply)</option>
           <option value="true-false">True / False Fast Check</option>
-          <option value="matching">Scenario &amp; Diagnostic Matching</option>
         </select>
       </div>
 

@@ -184,6 +184,31 @@ async function handleMediaGet(
   }
 }
 
+async function handleMediaList(event: Electron.IpcMainInvokeEvent): Promise<{ ok: true; ids: string[] }> {
+  assertTrustedSender(event);
+  try {
+    const names = await fs.promises.readdir(mediaDirectory());
+    return { ok: true, ids: names.filter((name) => MEDIA_ID_PATTERN.test(name)) };
+  } catch {
+    return { ok: true, ids: [] };
+  }
+}
+
+async function handleMediaDelete(
+  event: Electron.IpcMainInvokeEvent,
+  id: unknown
+): Promise<{ ok: boolean; error?: string }> {
+  assertTrustedSender(event);
+  const mediaId = String(id ?? '');
+  if (!MEDIA_ID_PATTERN.test(mediaId)) return { ok: false, error: 'Invalid media id' };
+  try {
+    await fs.promises.rm(path.join(mediaDirectory(), mediaId), { force: true });
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'Delete failed' };
+  }
+}
+
 const AI_REQUEST_TIMEOUT_MS = 300000;
 const AI_ALLOWED_HOSTS = new Set([
   'generativelanguage.googleapis.com',
@@ -334,6 +359,8 @@ function registerIpcHandlers(): void {
   ipcMain.handle('desktop:save-file', handleSaveFile);  ipcMain.handle('desktop:open-course-json', handleOpenCourseJson);
   ipcMain.handle('desktop:media-put', handleMediaPut);
   ipcMain.handle('desktop:media-get', handleMediaGet);
+  ipcMain.handle('desktop:media-list', handleMediaList);
+  ipcMain.handle('desktop:media-delete', handleMediaDelete);
   ipcMain.handle('desktop:ai-request', handleAiRequest);
   ipcMain.handle('desktop:secret-set', handleSecretSet);
   ipcMain.handle('desktop:secret-get', handleSecretGet);

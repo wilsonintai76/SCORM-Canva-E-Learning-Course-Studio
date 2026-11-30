@@ -7,7 +7,7 @@ import { validateQuizConfig } from '../../utils/quizValidator';
 export interface QuizTemplateItem {
   id: string;
   name: string;
-  type: 'single' | 'multiple' | 'true-false' | 'matching';
+  type: 'single' | 'multiple' | 'true-false';
   description: string;
   points: number;
   question: string;
@@ -110,10 +110,10 @@ export const QUIZ_TEMPLATES: QuizTemplateItem[] = [
     accentColor: '#8b5cf6',
   },
   {
-    id: 'qt_scenario_matching',
-    name: 'Matching & Diagnostic Matrix',
-    type: 'matching',
-    description: 'Scenario evaluation linking incidents to the correct incident response protocol.',
+    id: 'qt_scenario_response',
+    name: 'Scenario Response',
+    type: 'single',
+    description: 'Scenario evaluation: pick the correct incident response for a described incident.',
     points: 35,
     question: 'Match the Incident: An employee discovers ransomware popups locking workstations.',
     options: [

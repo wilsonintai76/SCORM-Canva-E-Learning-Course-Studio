@@ -142,8 +142,31 @@ survives reinstall — courses live in the user data folder, never in the instal
   step). Opening a project snapshots the outgoing one into Version History first.
 - Storage: `%APPDATA%\SCORM Canva Studio\courses\<id>.json` on desktop, `localStorage` in a browser
   tab. Media stays in the shared content-addressed store, so projects do not duplicate assets.
-- Version History remains one timeline for the whole app: every snapshot keeps its own copy of the
-  course, so restoring an older state is independent of which project is open.
+
+## Version history
+
+Every snapshot is tagged with the project it belongs to. The drawer opens on **This course** and
+keeps the newest 20 snapshots per project, so a busy course can no longer push another course's
+history out of the list. Switch to **All courses** to see everything; snapshots from other projects
+are labelled with their course name.
+
+Restoring always loads the snapshot into the open editor, so you can compare an old state against the
+course you are working on.
+
+## Backup and restore
+
+**My Courses → Backup all** writes a `.zip` containing every saved project plus every image and audio
+file those projects use. **Restore** reads such a zip back and adds the courses as new entries — it
+never overwrites what is already here.
+
+Media is content-addressed, so restoring the files is enough for the saved references to resolve
+again; nothing is rewritten.
+
+## Reclaiming disk space
+
+**Project Actions → Media Manager → Clean up unused files** deletes stored media that nothing points
+at any more: not the open course, not any saved project, not any version snapshot. It refuses to run
+if a project cannot be read, so a read failure can never be mistaken for "unused".
 
 ## Starter E-Learning Courses
 

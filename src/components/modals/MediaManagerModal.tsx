@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useCourseStore } from '../../store/courseStore';
-import { X, Image as ImageIcon, Music, RefreshCw, Trash2, ExternalLink, Search, Check, AlertCircle, Layers } from 'lucide-react';
+import { X, Image as ImageIcon, Music, RefreshCw, Trash2, ExternalLink, Search, Check, AlertCircle, Layers, Loader2, Info } from 'lucide-react';
+import { formatBytes } from '../../media/mediaCleanup';
 
 interface MediaUsage {
   url: string;
@@ -16,6 +17,7 @@ export const MediaManagerModal: React.FC = () => {
     course,
     replaceAssetReference,
     deleteAssetReference,
+    cleanupUnusedMedia,
   } = useCourseStore();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -23,6 +25,8 @@ export const MediaManagerModal: React.FC = () => {
   const [selectedAssetUrl, setSelectedAssetUrl] = useState<string | null>(null);
   const [newReplacementUrl, setNewReplacementUrl] = useState('');
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [isCleaningUp, setIsCleaningUp] = useState(false);
+  const [cleanupResult, setCleanupResult] = useState<string | null>(null);
 
   // Scan all pages and nodes for unique media assets
   const mediaList = useMemo(() => {
@@ -111,6 +115,30 @@ export const MediaManagerModal: React.FC = () => {
     }
   };
 
+  const handleCleanup = async () => {
+    if (
+      !confirm(
+        'Delete stored files that no course, saved project or version snapshot references any more?\n\nThis frees disk space and cannot be undone.'
+      )
+    ) {
+      return;
+    }
+    setIsCleaningUp(true);
+    setCleanupResult(null);
+    try {
+      const { removed, freedBytes } = await cleanupUnusedMedia();
+      setCleanupResult(
+        removed === 0
+          ? 'Nothing to clean up — every stored file is still in use.'
+          : `Removed ${removed} unused file${removed === 1 ? '' : 's'}, freeing ${formatBytes(freedBytes)}.`
+      );
+    } catch (error) {
+      setCleanupResult(error instanceof Error ? error.message : 'Cleanup failed.');
+    } finally {
+      setIsCleaningUp(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150 select-none">
       <div className="w-full max-w-4xl max-h-[85vh] bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
@@ -142,8 +170,7 @@ export const MediaManagerModal: React.FC = () => {
 
         {/* Toolbar: Search & Filters */}
         <div className="p-4 bg-slate-900/60 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="relative flex-1 min-w-60">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative flex-1 min-w-60">            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search assets by filename, alt text, or slide..."
@@ -155,8 +182,7 @@ export const MediaManagerModal: React.FC = () => {
 
           <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs">
             <button
-              onClick={() => setFilterType('all')}
-              className={`px-3 py-1 rounded-md font-medium transition-colors ${
+              onClick={() => setFilterType('all')}              className={`px-3 py-1 rounded-md font-medium transition-colors ${
                 filterType === 'all'
                   ? 'bg-purple-600 text-white'
                   : 'text-slate-400 hover:text-white'
@@ -185,7 +211,29 @@ export const MediaManagerModal: React.FC = () => {
               Audio ({mediaList.filter((m) => m.type === 'audio').length})
             </button>
           </div>
+
+          <button
+            onClick={() => void handleCleanup()}
+            disabled={isCleaningUp}
+            title="Delete stored files that no course, project or snapshot references"
+            className={`px-3 py-1.5 rounded-lg border text-[11px] font-medium flex items-center gap-1.5 transition-colors ${
+              isCleaningUp
+                ? 'border-slate-700 text-slate-500 cursor-wait'
+                : 'border-slate-700 text-slate-300 hover:border-amber-500 hover:bg-slate-800 hover:text-white cursor-pointer'
+            }`}
+          >
+            {isCleaningUp ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+            Clean up unused files
+          </button>
         </div>
+
+        {/* Cleanup result */}
+        {cleanupResult && (
+          <div className="bg-slate-950/80 border-b border-slate-800 px-4 py-2 flex items-center gap-2 text-[11px] text-slate-300">
+            <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span>{cleanupResult}</span>
+          </div>
+        )}
 
         {/* Success Toast */}
         {actionSuccess && (

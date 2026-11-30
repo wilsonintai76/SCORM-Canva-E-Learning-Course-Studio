@@ -33,6 +33,9 @@ export interface MediaBytes {
 export interface MediaBackend {
   put(id: string, bytes: Uint8Array, mime: string): Promise<void>;
   get(id: string): Promise<MediaBytes | null>;
+  /** Ids currently stored, so unused files can be reported and removed. */
+  list(): Promise<string[]>;
+  remove(id: string): Promise<void>;
 }
 
 export interface StoredMedia {
@@ -110,6 +113,12 @@ function memoryBackend(): MediaBackend {
     async get(id) {
       return store.get(id) ?? null;
     },
+    async list() {
+      return [...store.keys()];
+    },
+    async remove(id) {
+      store.delete(id);
+    },
   };
 }
 
@@ -121,6 +130,14 @@ function electronBackend(): MediaBackend | null {
       await bridge.mediaPut(id, bytes, mime);
     },
     get: (id) => bridge.mediaGet(id),
+    list: async () => {
+      if (!bridge.mediaList) return [];
+      const result = await bridge.mediaList();
+      return result.ok ? result.ids : [];
+    },
+    remove: async (id) => {
+      await bridge.mediaDelete?.(id);
+    },
   };
 }
 
@@ -163,6 +180,24 @@ function indexedDbBackend(): MediaBackend | null {
           resolve(row ? { bytes: row.bytes, mime: row.mime } : null);
         };
         request.onerror = () => reject(request.error);
+      });
+    },
+    async list() {
+      const db = await open();
+      return new Promise<string[]>((resolve, reject) => {
+        const tx = db.transaction('media', 'readonly');
+        const request = tx.objectStore('media').getAllKeys();
+        request.onsuccess = () => resolve(request.result.map((key) => String(key)));
+        request.onerror = () => reject(request.error);
+      });
+    },
+    async remove(id) {
+      const db = await open();
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction('media', 'readwrite');
+        tx.objectStore('media').delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
       });
     },
   };
@@ -296,6 +331,19 @@ export function sizeForUrl(url: string | null | undefined): number {
   const ref = refForUrl(url);
   if (!ref) return 0;
   return refMeta.get(ref)?.size ?? 0;
+}
+
+/** Ids of every file currently held by the storage backend. */
+export async function listStoredMediaIds(): Promise<string[]> {
+  try {
+    return await getBackend().list();
+  } catch {
+    return [];
+  }
+}
+
+export async function deleteStoredMedia(id: string): Promise<void> {
+  await getBackend().remove(id);
 }
 
 function isPictureNode(node: CanvasNode): node is CanvasNode & { url: string } {

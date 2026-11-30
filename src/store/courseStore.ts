@@ -28,12 +28,20 @@ import {
 import {
   adoptInlineMedia,
   adoptInlineNodes,
+  addMediaBlob,
+  collectMediaUrls,
   dehydrateManifest,
   dehydrateNodes,
+  deleteStoredMedia,
   hydrateManifest,
   hydrateNodes,
   inlineManifestMedia,
+  listStoredMediaIds,
+  readMedia,
+  refForUrl,
 } from '../media/mediaStore';
+import { findOrphanedMediaIds } from '../media/mediaCleanup';
+import { buildBackupZip, readBackupZip, type BackupProject } from '../services/courseBackup';
 import {
   deleteProject as deleteStoredProject,
   listProjects,
@@ -404,6 +412,79 @@ export class CourseStore {
     this.currentProjectId = id;
     if (!id) this.currentProjectCreatedAt = null;
     this.listeners.forEach((listener) => listener());
+  }
+
+  /**
+   * Deletes stored media that nothing references any more — not the open course, not any saved
+   * project, not any version snapshot. Aborts rather than guessing if a project cannot be read.
+   */  public async cleanupUnusedMedia(): Promise<{ removed: number; freedBytes: number }> {
+    const used = new Set<string>();
+    const addCourse = (course: CourseManifest) => {
+      for (const url of collectMediaUrls(dehydrateManifest(course))) {
+        used.add(url);
+        const ref = refForUrl(url);
+        if (ref) used.add(ref);
+      }
+    };
+
+    addCourse(this.course);
+    for (const snapshot of this.versionHistory) addCourse(snapshot.course);
+
+    for (const project of this.projects) {
+      const loaded = await loadProject(project.id);
+      if (!loaded) throw new Error(`Could not read "${project.title}". Nothing was deleted.`);
+      addCourse(loaded.course);
+    }
+
+    const storedIds = await listStoredMediaIds();
+    const orphans = findOrphanedMediaIds(storedIds, used);
+
+    let removed = 0;
+    let freedBytes = 0;
+    for (const id of orphans) {
+      const stored = await readMedia(`media://${id}`);
+      await deleteStoredMedia(id);
+      removed += 1;
+      freedBytes += stored?.bytes.byteLength ?? 0;
+    }
+
+    this.notify(false);
+    return { removed, freedBytes };
+  }
+
+  /** Zips every saved project plus the media they use, for off-machine safekeeping. */
+  public async backupAllProjects(): Promise<Blob> {
+    const loaded: BackupProject[] = [];
+    for (const project of this.projects) {
+      const stored = await loadProject(project.id);
+      if (!stored) throw new Error(`Could not read "${project.title}". Nothing was backed up.`);
+      loaded.push({ id: stored.id, title: stored.title, course: stored.course });
+    }
+    if (loaded.length === 0) throw new Error('There are no saved courses to back up yet.');
+    return buildBackupZip(loaded, (ref) => readMedia(ref));
+  }
+
+  /**
+   * Restores a backup next to whatever is open. Projects are added as new entries and media is
+   * re-adopted, so nothing already on this machine is overwritten.
+   */
+  public async restoreBackup(file: Blob): Promise<{ restored: number; media: number; warnings: string[] }> {
+    const contents = await readBackupZip(file);
+
+    for (const media of contents.media) {
+      await addMediaBlob(new Blob([new Uint8Array(media.bytes)], { type: media.mime }));
+    }
+
+    for (const project of contents.projects) {
+      await saveProject({ ...project.course, title: project.title });
+    }
+
+    await this.refreshProjects();
+    return {
+      restored: contents.projects.length,
+      media: contents.media.length,
+      warnings: contents.warnings,
+    };
   }
 
   private scheduleProjectAutosave(): void {
@@ -1252,6 +1333,7 @@ export class CourseStore {
 
   public saveVersion(name?: string, note?: string): VersionSnapshot {
     const nodeCount = this.course.pages.reduce((acc, p) => acc + p.nodes.length, 0);
+    const projectId = this.currentProjectId ?? 'unsaved';
     const snapshot: VersionSnapshot = {
       id: 'ver_' + Date.now(),
       name:
@@ -1262,11 +1344,21 @@ export class CourseStore {
       pageCount: this.course.pages.length,
       nodeCount,
       note,
+      projectId,
     };
     this.versionHistory.unshift(snapshot);
-    if (this.versionHistory.length > 20) {
-      this.versionHistory = this.versionHistory.slice(0, 20);
+    // Keep the newest 20 per project rather than 20 in total, so one busy course cannot
+    // push another course's history out of the list.
+    const kept: VersionSnapshot[] = [];
+    const perProject = new Map<string, number>();
+    for (const entry of this.versionHistory) {
+      const key = entry.projectId ?? 'unsaved';
+      const count = perProject.get(key) ?? 0;
+      if (count >= 20) continue;
+      perProject.set(key, count + 1);
+      kept.push(entry);
     }
+    this.versionHistory = kept;
     this.persistVersions();
     this.notify();
     return snapshot;
@@ -2991,6 +3083,9 @@ export function useCourseStore() {
     renameProjectById: (id: string, title: string) => globalCourseStore.renameProjectById(id, title),
     duplicateProjectById: (id: string) => globalCourseStore.duplicateProjectById(id),
     setCurrentProjectId: (id: string | null) => globalCourseStore.setCurrentProjectId(id),
+    cleanupUnusedMedia: () => globalCourseStore.cleanupUnusedMedia(),
+    backupAllProjects: () => globalCourseStore.backupAllProjects(),
+    restoreBackup: (file: Blob) => globalCourseStore.restoreBackup(file),
     startNewCourse: (course: CourseManifest, snapshotLabel?: string) =>
       globalCourseStore.startNewCourse(course, snapshotLabel),
     updateManifest: (updates: Partial<CourseManifest>) => globalCourseStore.updateManifest(updates),

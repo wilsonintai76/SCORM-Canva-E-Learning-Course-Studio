@@ -11,14 +11,11 @@ export const QuizNodeRenderer: React.FC<Props> = ({ node }) => {
   const accent = node.themeColor || '#2563eb';
   const isMulti = node.quizType === 'multiple';
   const isTF = node.quizType === 'true-false';
-  const isMatching = node.quizType === 'matching';
 
   const typeLabel = isMulti
     ? 'Multiple Select (Check All)'
     : isTF
     ? 'True / False Check'
-    : isMatching
-    ? 'Diagnostic Matching'
     : 'Multiple Choice';
 
   return (

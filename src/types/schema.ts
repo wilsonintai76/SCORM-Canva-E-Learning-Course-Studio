@@ -116,7 +116,7 @@ export interface QuizLogicConfig {
 
 export interface QuizNode extends BaseNode {
   type: 'quiz';
-  quizType: 'single' | 'multiple' | 'true-false' | 'matching';
+  quizType: 'single' | 'multiple' | 'true-false';
   question: string;
   options: QuizOption[];
   explanation?: string;
@@ -270,6 +270,8 @@ export interface VersionSnapshot {
   pageCount: number;
   nodeCount: number;
   note?: string;
+  /** Project library entry this snapshot belongs to; `unsaved` for never-saved courses. */
+  projectId?: string;
 }
 
 export interface AssetItem {

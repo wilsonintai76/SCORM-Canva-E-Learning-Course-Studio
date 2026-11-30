@@ -1,16 +1,20 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useCourseStore } from '../../store/courseStore';
 import { COURSE_TEMPLATES } from '../../data/templates';
 import { describeProject } from '../../services/projectLibrary';
+import { saveBlobWithDialog } from '../../utils/saveFile';
+import { formatBytes } from '../../media/mediaCleanup';
 import {
   CheckCircle2,
   Copy,
+  Download,
   FilePlus2,
   FolderOpen,
   Loader2,
   Pencil,
   Plus,
   Trash2,
+  Upload,
 } from 'lucide-react';
 
 export const CoursesPanel: React.FC = () => {
@@ -25,11 +29,16 @@ export const CoursesPanel: React.FC = () => {
     renameProjectById,
     duplicateProjectById,
     startNewCourse,
+    backupAllProjects,
+    restoreBackup,
   } = useCourseStore();
 
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [isBusyWithBackup, setIsBusyWithBackup] = useState(false);
+  const [backupMessage, setBackupMessage] = useState<string | null>(null);
+  const restoreInputRef = useRef<HTMLInputElement | null>(null);
 
   const startRename = (id: string, title: string) => {
     setRenamingId(id);
@@ -42,6 +51,38 @@ export const CoursesPanel: React.FC = () => {
     const value = renameValue;
     setRenamingId(null);
     await renameProjectById(id, value);
+  };
+
+  const handleBackup = async () => {
+    setIsBusyWithBackup(true);
+    setBackupMessage(null);
+    try {
+      const blob = await backupAllProjects();
+      await saveBlobWithDialog(blob, `scorm-canva-backup-${new Date().toISOString().slice(0, 10)}.zip`);
+      setBackupMessage(`Backed up ${projects.length} course${projects.length === 1 ? '' : 's'} (${formatBytes(blob.size)}).`);
+    } catch (error) {
+      setBackupMessage(error instanceof Error ? error.message : 'Backup failed.');
+    } finally {
+      setIsBusyWithBackup(false);
+    }
+  };
+
+  const handleRestore = async (file: File | undefined) => {
+    if (!file) return;
+    setIsBusyWithBackup(true);
+    setBackupMessage(null);
+    try {
+      const result = await restoreBackup(file);
+      setBackupMessage(
+        `Restored ${result.restored} course${result.restored === 1 ? '' : 's'} and ${result.media} media file${
+          result.media === 1 ? '' : 's'
+        }.${result.warnings.length > 0 ? ` ${result.warnings.join('; ')}` : ''}`
+      );
+    } catch (error) {
+      setBackupMessage(error instanceof Error ? error.message : 'Restore failed.');
+    } finally {
+      setIsBusyWithBackup(false);
+    }
   };
 
   return (
@@ -78,6 +119,42 @@ export const CoursesPanel: React.FC = () => {
             Save as new
           </button>
         </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            onClick={() => void handleBackup()}
+            disabled={isBusyWithBackup || projects.length === 0}
+            title="Download a .zip with every saved course and its media"
+            className="py-1.5 px-2 rounded-lg border border-slate-700 text-[11px] font-medium text-slate-300 hover:border-emerald-500 hover:bg-slate-800 hover:text-white flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isBusyWithBackup ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+            Backup all
+          </button>
+          <button
+            onClick={() => restoreInputRef.current?.click()}
+            disabled={isBusyWithBackup}
+            title="Restore courses from a backup .zip"
+            className="py-1.5 px-2 rounded-lg border border-slate-700 text-[11px] font-medium text-slate-300 hover:border-emerald-500 hover:bg-slate-800 hover:text-white flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            Restore
+          </button>
+          <input
+            ref={restoreInputRef}
+            type="file"
+            accept=".zip,application/zip"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              void handleRestore(file);
+            }}
+          />
+        </div>
+
+        {backupMessage && (
+          <p className="text-[10px] text-slate-400 px-1 leading-snug">{backupMessage}</p>
+        )}
 
         {projects.length === 0 ? (
           <p className="text-[11px] text-slate-500 px-1 py-2">

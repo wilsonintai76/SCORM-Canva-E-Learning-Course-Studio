@@ -136,7 +136,7 @@ export const LeftSidebar: React.FC = () => {
         </button>
         <button
           onClick={() => setActivePanel('quiz')}
-          title="Quiz Templates (True/False, Multiple Choice, Matching)"
+          title="Quiz Templates (True/False, Multiple Choice)"
           className={`py-1.5 text-[9px] font-medium rounded-md flex flex-col items-center justify-center gap-0.5 transition-colors ${
             activePanel === 'quiz'
               ? 'bg-slate-800 text-white font-semibold'

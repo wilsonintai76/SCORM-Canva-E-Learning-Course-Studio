@@ -5,11 +5,14 @@ import {
   __setMediaBackendForTests,
   addMediaBlob,
   adoptInlineMedia,
+  deleteStoredMedia,
   dehydrateManifest,
   extractScormMedia,
   hydrateManifest,
   isMediaRef,
+  listStoredMediaIds,
   mediaIdOf,
+  readMedia,
 } from './mediaStore';
 
 const PNG_BASE64 =
@@ -24,6 +27,12 @@ function memoryBackend() {
     },
     async get(id: string) {
       return stored.get(id) ?? null;
+    },
+    async list() {
+      return [...stored.keys()];
+    },
+    async remove(id: string) {
+      stored.delete(id);
     },
   };
 }
@@ -47,6 +56,19 @@ function makeCourse(imageUrl: string): CourseManifest {
 
 beforeEach(() => {
   __setMediaBackendForTests(memoryBackend());
+});
+
+test('stored files can be listed and removed so unused media can be reclaimed', async () => {
+  const image = await addMediaBlob(new Blob([Buffer.from(PNG_BASE64, 'base64')], { type: 'image/png' }));
+  const audio = await addMediaBlob(new Blob([Buffer.from('voice')], { type: 'audio/mpeg' }));
+
+  const ids = await listStoredMediaIds();
+  assert.deepEqual(ids.sort(), [mediaIdOf(audio.ref), mediaIdOf(image.ref)].sort());
+
+  await deleteStoredMedia(mediaIdOf(audio.ref));
+  const after = await listStoredMediaIds();
+  assert.deepEqual(after, [mediaIdOf(image.ref)]);
+  assert.equal(await readMedia(audio.ref), null);
 });
 
 test('addMediaBlob returns a media reference instead of an inline payload', async () => {

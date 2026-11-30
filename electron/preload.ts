@@ -22,6 +22,9 @@ const bridge = {
     ipcRenderer.invoke('desktop:media-put', { id, bytes, mime }),
   mediaGet: (id: string): Promise<{ bytes: Uint8Array; mime: string } | null> =>
     ipcRenderer.invoke('desktop:media-get', id),
+  mediaList: (): Promise<{ ok: true; ids: string[] }> => ipcRenderer.invoke('desktop:media-list'),
+  mediaDelete: (id: string): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('desktop:media-delete', id),
   aiRequest: (payload: {
     url: string;
     method?: 'GET' | 'POST';

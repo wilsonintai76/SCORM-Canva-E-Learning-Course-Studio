@@ -22,13 +22,27 @@ export const VersionHistoryDrawer: React.FC = () => {
     saveVersion,
     restoreVersion,
     deleteVersion,
+    currentProjectId,
+    projects,
   } = useCourseStore();
 
   const [newVersionName, setNewVersionName] = useState('');
   const [newVersionNote, setNewVersionNote] = useState('');
   const [restoreSuccessId, setRestoreSuccessId] = useState<string | null>(null);
+  const [showAllProjects, setShowAllProjects] = useState(false);
 
   if (!isVersionHistoryOpen) return null;
+
+  const activeProjectId = currentProjectId ?? 'unsaved';
+  const visibleSnapshots = showAllProjects
+    ? versionHistory
+    : versionHistory.filter((snap) => (snap.projectId ?? 'unsaved') === activeProjectId);
+  const otherCount = versionHistory.length - visibleSnapshots.length;
+
+  const projectTitleOf = (projectId?: string) => {
+    if (!projectId || projectId === 'unsaved') return 'Unsaved course';
+    return projects.find((entry) => entry.id === projectId)?.title ?? 'Deleted course';
+  };
 
   const handleSave = () => {
     saveVersion(newVersionName.trim() || undefined, newVersionNote.trim() || undefined);
@@ -45,8 +59,7 @@ export const VersionHistoryDrawer: React.FC = () => {
   };
 
   const handleDownloadSnapshot = async (id: string) => {
-    const snap = versionHistory.find((v) => v.id === id);
-    if (!snap) return;
+    const snap = versionHistory.find((v) => v.id === id);    if (!snap) return;
     const jsonStr = JSON.stringify(snap, null, 2);
     const blob = new Blob([jsonStr], { type: 'application/json' });
     const safeName = snap.name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
@@ -65,7 +78,8 @@ export const VersionHistoryDrawer: React.FC = () => {
             <div>
               <h3 className="text-sm font-bold text-white">Version History</h3>
               <span className="text-[11px] text-slate-400">
-                {versionHistory.length} saved design states
+                {visibleSnapshots.length} saved design state{visibleSnapshots.length === 1 ? '' : 's'}
+                {showAllProjects ? ' (all courses)' : ' for this course'}
               </span>
             </div>
           </div>
@@ -108,7 +122,26 @@ export const VersionHistoryDrawer: React.FC = () => {
 
         {/* Snapshots Timeline List */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
-          {versionHistory.length === 0 ? (
+          <div className="flex items-center gap-1.5">
+            {[
+              { id: false, label: 'This course' },
+              { id: true, label: `All courses${otherCount > 0 ? ` (+${otherCount})` : ''}` },
+            ].map((option) => (
+              <button
+                key={String(option.id)}
+                onClick={() => setShowAllProjects(option.id)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                  showAllProjects === option.id
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
+          {visibleSnapshots.length === 0 ? (
             <div className="text-center py-12 text-slate-500 space-y-2">
               <History className="w-8 h-8 mx-auto opacity-40" />
               <p className="text-xs">No version snapshots saved yet.</p>
@@ -117,7 +150,7 @@ export const VersionHistoryDrawer: React.FC = () => {
               </p>
             </div>
           ) : (
-            versionHistory.map((snap) => (
+            visibleSnapshots.map((snap) => (
               <div
                 key={snap.id}
                 className="p-3.5 rounded-xl border border-slate-800 bg-slate-950/70 hover:border-slate-700 space-y-2 transition-all group"
@@ -127,6 +160,11 @@ export const VersionHistoryDrawer: React.FC = () => {
                     <h4 className="text-xs font-bold text-white group-hover:text-blue-300 transition-colors">
                       {snap.name}
                     </h4>
+                    {showAllProjects && (snap.projectId ?? 'unsaved') !== activeProjectId && (
+                      <span className="inline-block mt-1 text-[9px] uppercase tracking-wide text-amber-300 bg-amber-950/60 border border-amber-800/70 px-1.5 py-0.5 rounded">
+                        {projectTitleOf(snap.projectId)}
+                      </span>
+                    )}
                     <span className="text-[10px] text-slate-400 font-mono flex items-center gap-1 mt-0.5">
                       <Clock className="w-3 h-3 text-slate-500" />
                       {new Date(snap.timestamp).toLocaleString(undefined, {

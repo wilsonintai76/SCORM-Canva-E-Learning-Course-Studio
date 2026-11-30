@@ -26,7 +26,7 @@ export interface QuizInputOption {
 export interface QuizInputConfig {
   id?: string;
   type?: string;
-  quizType?: 'single' | 'multiple' | 'true-false' | 'matching';
+  quizType?: 'single' | 'multiple' | 'true-false';
   question?: string;
   points?: number;
   options?: QuizInputOption[];
@@ -107,7 +107,7 @@ export function validateQuizConfig(quiz: QuizInputConfig | null | undefined): Qu
     // 4. Correct Answer Presence Validation
     const quizType =
       quiz.quizType ||
-      (['single', 'multiple', 'true-false', 'matching'].includes(quiz.type as any)
+      (['single', 'multiple', 'true-false'].includes(quiz.type as any)
         ? (quiz.type as any)
         : 'single');
 

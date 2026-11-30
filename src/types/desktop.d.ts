@@ -17,6 +17,8 @@ interface DesktopBridge {
   openCourseJson(): Promise<DesktopOpenCourseResult>;
   mediaPut(id: string, bytes: Uint8Array, mime: string): Promise<{ ok: boolean; error?: string }>;
   mediaGet(id: string): Promise<{ bytes: Uint8Array; mime: string } | null>;
+  mediaList?(): Promise<{ ok: true; ids: string[] }>;
+  mediaDelete?(id: string): Promise<{ ok: boolean; error?: string }>;
   aiRequest(payload: {
     url: string;
     method?: 'GET' | 'POST';

@@ -4,6 +4,35 @@ Versions follow [Semantic Versioning](https://semver.org/). The version in `pack
 single source of truth: it names the installer, appears in the title bar, and is written into every
 exported SCORM package as a comment, so a package on an LMS can always be traced to a build.
 
+## [1.3.0] - 2026-11-30
+
+### Version history per project
+
+- Snapshots are tagged with the project they belong to; the drawer opens filtered to the current
+  course and keeps 20 per project instead of 20 overall, so one busy course cannot evict another's
+  history. **All courses** shows the rest, labelled with their course name.
+
+### Media cleanup
+
+- **Media Manager → Clean up unused files** deletes stored media nothing references — not the open
+  course, not any saved project, not any snapshot — and reports how much space came back.
+- Media storage gained list and delete operations on all three backends (filesystem, IndexedDB,
+  in-memory). Cleanup aborts rather than guessing if a project fails to load.
+
+### Backup and restore
+
+- **My Courses → Backup all** produces a single `.zip` with every saved project and the media it
+  uses; **Restore** adds those courses back as new entries without overwriting anything.
+- Because media is content-addressed, restoring the files makes the saved references valid again
+  with no URL rewriting.
+
+### Removed a misleading option
+
+- The "Scenario & Diagnostic Matching" quiz type was a label only — the player graded it as a single
+  answer. It has been removed from the inspector, the template library and the schema, and the
+  template now ships as a normal single-answer scenario question. Existing courses that used it load
+  and behave exactly as before.
+
 ## [1.2.0] - 2026-11-30
 
 ### One player instead of two
