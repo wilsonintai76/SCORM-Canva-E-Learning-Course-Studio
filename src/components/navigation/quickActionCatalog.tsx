@@ -4,6 +4,7 @@ import {
   Database,
   Download,
   FileImage,
+  FileArchive,
   FileText,
   FileUp,
   FolderDown,
@@ -64,6 +65,7 @@ export interface QuickActionContext {
   openQuizFromSlide: () => void;
   openSyllabusBuilder: () => void;
   openNarration: () => void;
+  openScormImport: () => void;
   setIsPdfImportOpen: (open: boolean) => void;
   setIsExportModalOpen: (open: boolean) => void;
   setIsPdfModalOpen: (open: boolean) => void;
@@ -98,6 +100,7 @@ export function buildQuickActions(ctx: QuickActionContext): QuickActionItem[] {
     openQuizFromSlide,
     openSyllabusBuilder,
     openNarration,
+    openScormImport,
     setIsPdfImportOpen,
     setIsExportModalOpen,
     setIsPdfModalOpen,
@@ -346,6 +349,15 @@ export function buildQuickActions(ctx: QuickActionContext): QuickActionItem[] {
         keywords: ['narration', 'voice', 'tts', 'text to speech', 'audio', 'voiceover', 'speak', 'malay'],
         icon: <Mic className="w-3.5 h-3.5 text-cyan-400" />,
         execute: () => openNarration(),
+      },
+      {
+        id: 'import_scorm_package',
+        category: 'Import',
+        title: 'Open SCORM Package',
+        subtitle: 'Reopen an exported .zip and keep editing it',
+        keywords: ['scorm', 'zip', 'package', 'import', 'open', 'reopen', 'restore', 'edit'],
+        icon: <FileArchive className="w-3.5 h-3.5 text-amber-400" />,
+        execute: () => openScormImport(),
       },
       {
         id: 'import_pdf',

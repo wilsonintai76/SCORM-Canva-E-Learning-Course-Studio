@@ -24,6 +24,7 @@ import { PdfImportModal } from './components/modals/PdfImportModal';
 import { QuizFromSlideModal } from './components/modals/QuizFromSlideModal';
 import { SyllabusBuilderModal } from './components/modals/SyllabusBuilderModal';
 import { NarrationModal } from './components/modals/NarrationModal';
+import { ScormImportModal } from './components/modals/ScormImportModal';
 import { GlobalCommandBar } from './components/navigation/GlobalCommandBar';
 import { DesktopMenuBridge } from './components/desktop/DesktopMenuBridge';
 
@@ -61,6 +62,7 @@ export default function App() {
       <QuizFromSlideModal />
       <SyllabusBuilderModal />
       <NarrationModal />
+      <ScormImportModal />
     </div>
   );
 }

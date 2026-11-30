@@ -24,6 +24,7 @@ import {
   History,
   FilePlus2,
   FileUp,
+  FileArchive,
   Mic,
   Wand2,
   ShieldCheck,
@@ -101,6 +102,7 @@ export const TopNavBar: React.FC = () => {
     openQuizFromSlide,
     openSyllabusBuilder,
     openNarration,
+    openScormImport,
     setIsAiPaletteOpen,
     openAiPalette,
     exportProjectJson,
@@ -278,6 +280,7 @@ export const TopNavBar: React.FC = () => {
       openQuizFromSlide,
       openSyllabusBuilder,
       openNarration,
+      openScormImport,
       setIsPdfImportOpen,
       setIsExportModalOpen,
       setIsPdfModalOpen,
@@ -943,6 +946,21 @@ export const TopNavBar: React.FC = () => {
                 <div className="truncate">
                   <div className="text-xs font-medium leading-snug">Narrate Slides</div>
                   <div className="text-[10px] text-slate-400">Read notes aloud, bundle the audio</div>
+                </div>
+              </button>
+
+              <button
+                role="menuitem"
+                onClick={() => {
+                  openScormImport();
+                  closeAllMenus();
+                }}
+                className="w-full px-3 py-1.5 flex items-center gap-2.5 hover:bg-slate-800/90 hover:text-white text-left transition-colors cursor-pointer text-slate-200"
+              >
+                <FileArchive className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <div className="truncate">
+                  <div className="text-xs font-medium leading-snug">Open SCORM Package</div>
+                  <div className="text-[10px] text-slate-400">Reopen an exported .zip and keep editing</div>
                 </div>
               </button>
 

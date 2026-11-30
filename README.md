@@ -74,6 +74,21 @@ use **Convert page to quiz** in the inspector, or run **Convert Slide to Quiz** 
 - The editor draws regions as overlays; the learner only sees them in Preview and in the packaged
   player. A drag pushes a single undo entry that restores the original position.
 
+## Reopening an exported package
+
+**Project Actions → Open SCORM Package** reads a `.zip` this app produced and rebuilds the course
+so you can keep editing it — slides, text, quizzes, hotspots, images and narration.
+
+- The course definition comes from `course_data.json`; packages that only kept `index.html` are
+  recovered from the embedded `course.json` script instead.
+- Media referenced as `media/<hash>.<ext>` is read back out of the zip and stored again, so pictures
+  and voiceovers render immediately and are re-bundled on the next export.
+- Importing replaces the open project, so the outgoing course is snapshotted first
+  (`Before SCORM import · <title>`) and can be restored from Version History.
+- Packages from other authoring tools (Storyline, Captivate, Articulate) contain compiled HTML with
+  no course definition. They are refused with an explanation rather than imported as broken slides —
+  rebuild them, or host the SCO and add it as an **Embed Web Activity**.
+
 ## AI providers (bring your own key)
 
 The AI palette works with **your own** key or a **local model** - no requests pass through any

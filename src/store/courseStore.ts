@@ -79,6 +79,7 @@ export interface CourseStoreState {
   quizFromSlidePageIndex: number;
   isSyllabusBuilderOpen: boolean;
   isNarrationOpen: boolean;
+  isScormImportOpen: boolean;
   isCommandBarOpen: boolean;
   activeInspectorTab: InspectorTab;
   activeSidebarTab: SidebarTab;
@@ -160,6 +161,7 @@ export class CourseStore {
   private quizFromSlidePageIndex = 0;
   private isSyllabusBuilderOpen = false;
   private isNarrationOpen = false;
+  private isScormImportOpen = false;
   private isCommandBarOpen = false;
   private activeInspectorTab: InspectorTab = 'element';
   private activeSidebarTab: SidebarTab = 'templates';
@@ -467,6 +469,7 @@ export class CourseStore {
       quizFromSlidePageIndex: this.quizFromSlidePageIndex,
       isSyllabusBuilderOpen: this.isSyllabusBuilderOpen,
       isNarrationOpen: this.isNarrationOpen,
+      isScormImportOpen: this.isScormImportOpen,
       isCommandBarOpen: this.isCommandBarOpen,
       activeInspectorTab: this.activeInspectorTab,
       activeSidebarTab: this.activeSidebarTab,
@@ -2185,6 +2188,16 @@ export class CourseStore {
     this.notify(false);
   }
 
+  public openScormImport(): void {
+    this.isScormImportOpen = true;
+    this.notify(false);
+  }
+
+  public closeScormImport(): void {
+    this.isScormImportOpen = false;
+    this.notify(false);
+  }
+
   public addNode(
     nodeType: NodeType,
     initialPos?: { x: number; y: number },
@@ -2910,6 +2923,8 @@ export function useCourseStore() {
     setIsSyllabusBuilderOpen: (open: boolean) => globalCourseStore.setIsSyllabusBuilderOpen(open),
     openNarration: () => globalCourseStore.openNarration(),
     closeNarration: () => globalCourseStore.closeNarration(),
+    openScormImport: () => globalCourseStore.openScormImport(),
+    closeScormImport: () => globalCourseStore.closeScormImport(),
     beginNarrationBatch: () => globalCourseStore.beginNarrationBatch(),
     endNarrationBatch: () => globalCourseStore.endNarrationBatch(),
     applyPageNarration: (pageId: string, narration: AudioNarration | undefined, narrationVoice?: string) =>
