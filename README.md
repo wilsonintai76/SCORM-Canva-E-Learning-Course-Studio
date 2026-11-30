@@ -89,6 +89,27 @@ so you can keep editing it — slides, text, quizzes, hotspots, images and narra
   no course definition. They are refused with an explanation rather than imported as broken slides —
   rebuild them, or host the SCO and add it as an **Embed Web Activity**.
 
+## My Courses
+
+The **Courses** tab keeps your projects, not just templates. Each saved course is a JSON file, so it
+survives reinstall — courses live in the user data folder, never in the installation directory.
+
+- **Save course** stores the open project; after the first save it updates the same entry, and
+  autosaves about two seconds after you stop editing.
+- **Save as new** copies the open course into a second entry (the open course becomes the copy, like
+  "Make a copy" in a document editor) so two entries never share a name.
+- Each card can be **opened**, **renamed** inline, **duplicated**, or **deleted** (with a confirm
+  step). Opening a project snapshots the outgoing one into Version History first.
+- Storage: `%APPDATA%\SCORM Canva Studio\courses\<id>.json` on desktop, `localStorage` in a browser
+  tab. Media stays in the shared content-addressed store, so projects do not duplicate assets.
+- Version History remains one timeline for the whole app: every snapshot keeps its own copy of the
+  course, so restoring an older state is independent of which project is open.
+
+## Starter E-Learning Courses
+
+The two cards under **My Courses** are built-in templates. Loading one replaces the open course and
+snapshots the previous one first.
+
 ## AI providers (bring your own key)
 
 The AI palette works with **your own** key or a **local model** - no requests pass through any

@@ -33,6 +33,23 @@ interface DesktopBridge {
   ttsSynthesize(text: string, voice: string): Promise<
     { ok: true; bytes: Uint8Array } | { ok: false; error: string }
   >;
+  projectsList(): Promise<
+    | {
+        ok: true;
+        projects: {
+          id: string;
+          title: string;
+          createdAt: string;
+          updatedAt: string;
+          slideCount: number;
+          bytes: number;
+        }[];
+      }
+    | { ok: false; error: string }
+  >;
+  projectsSave(id: string, json: string): Promise<{ ok: boolean; error?: string }>;
+  projectsLoad(id: string): Promise<{ ok: true; json: string } | { ok: false; error: string }>;
+  projectsDelete(id: string): Promise<{ ok: boolean; error?: string }>;
   getPaths(): Promise<DesktopAppPaths>;
   onMenuAction(callback: (action: string) => void): () => void;
 }

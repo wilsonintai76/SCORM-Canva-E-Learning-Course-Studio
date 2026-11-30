@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useCourseStore } from '../../store/courseStore';
 import { NodeType } from '../../types/schema';
-import { COURSE_TEMPLATES } from '../../data/templates';
 import { SLIDE_LAYOUTS, SlideLayout } from '../../data/slideLayouts';
 import { AssetsLibrary } from './AssetsLibrary';
 import { TypographyLibrary } from './TypographyLibrary';
@@ -10,6 +9,7 @@ import { GlobalThemeEditor } from './GlobalThemeEditor';
 import { QuizTemplatesLibrary } from './QuizTemplatesLibrary';
 import { ComponentTemplatesLibrary } from './ComponentTemplatesLibrary';
 import { ResourceLibraryPanel } from './ResourceLibraryPanel';
+import { CoursesPanel } from './CoursesPanel';
 import { LayersPanel } from '../inspector/LayersPanel';
 import {
   Type,
@@ -20,7 +20,6 @@ import {
   BookOpen,
   Sparkles,
   Palette,
-  CheckCircle2,
   LayoutGrid,
   Plus,
   PlusSquare,
@@ -40,11 +39,9 @@ import {
 export const LeftSidebar: React.FC = () => {
   const {
     addNode,
-    startNewCourse,
     applySlideLayout,
     addSlideWithLayout,
     setIsAiPaletteOpen,
-    course,
     activeSidebarTab: activePanel,
     setActiveSidebarTab: setActivePanel,
   } = useCourseStore();
@@ -536,54 +533,7 @@ export const LeftSidebar: React.FC = () => {
         {activePanel === 'layers' && <LayersPanel />}
 
         {/* ================= COURSES TAB ================= */}
-        {activePanel === 'courses' && (
-          <div className="space-y-4">
-            <h4 className="text-[11px] uppercase tracking-wider font-bold text-slate-400">
-              Starter E-Learning Courses
-            </h4>
-            <div className="space-y-3">
-              <div
-                onClick={() =>
-                  startNewCourse(
-                    COURSE_TEMPLATES.cybersecurity,
-                    `Before starter course · ${course.title}`
-                  )
-                }
-                className="p-3 rounded-lg border border-slate-700 bg-slate-800 hover:border-blue-500 cursor-pointer transition-colors"
-              >
-                <div className="text-xs font-bold text-slate-200 mb-1 flex items-center justify-between">
-                  <span>Cybersecurity Awareness</span>
-                  {course.id === 'COURSE_CYBER_2026' && (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-blue-400" />
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-400 line-clamp-2">
-                  4-slide interactive course covering phishing email detection, rules, and scored quiz.
-                </p>
-              </div>
-
-              <div
-                onClick={() =>
-                  startNewCourse(
-                    COURSE_TEMPLATES.workplace_safety,
-                    `Before starter course · ${course.title}`
-                  )
-                }
-                className="p-3 rounded-lg border border-slate-700 bg-slate-800 hover:border-blue-500 cursor-pointer transition-colors"
-              >
-                <div className="text-xs font-bold text-slate-200 mb-1 flex items-center justify-between">
-                  <span>Workplace Safety &amp; Ergonomics</span>
-                  {course.id === 'COURSE_SAFETY_101' && (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-blue-400" />
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-400 line-clamp-2">
-                  Postural ergonomics essentials with interactive monitor height quiz.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
+        {activePanel === 'courses' && <CoursesPanel />}
       </div>
     </aside>
   );

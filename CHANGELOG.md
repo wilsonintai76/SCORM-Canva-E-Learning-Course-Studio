@@ -4,6 +4,21 @@ Versions follow [Semantic Versioning](https://semver.org/). The version in `pack
 single source of truth: it names the installer, appears in the title bar, and is written into every
 exported SCORM package as a comment, so a package on an LMS can always be traced to a build.
 
+## [1.1.0] - 2026-11-30
+
+### Course library
+
+- The **Courses** tab now lists your own projects under *My Courses*, above the starter templates.
+- Save the open course, save a copy, open, rename inline, duplicate and delete (with confirmation).
+  Each project is a JSON file under the user data folder, so it survives reinstalling the app.
+- Once saved, a project autosaves shortly after you stop editing, and the header stays in sync.
+- Opening a project snapshots the outgoing course into Version History first.
+
+### Fixes
+
+- Loading a starter course from the Courses panel no longer replaces the open project without a
+  version snapshot — it goes through the same safe path as *New Course*.
+
 ## [1.0.0] - 2026-11-30
 
 First versioned release. Everything below is included in this build; earlier installers were all

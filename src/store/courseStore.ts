@@ -35,6 +35,17 @@ import {
   inlineManifestMedia,
 } from '../media/mediaStore';
 import {
+  deleteProject as deleteStoredProject,
+  listProjects,
+  loadProject,
+  makeProjectId,
+  renameProject as renameStoredProject,
+  saveProject,
+  sortProjects,
+  type ProjectSummary,
+} from '../services/projectLibrary';
+import { copyTitle } from '../services/projectMeta';
+import {
   globalCommandManager,
   Command,
   CourseSnapshotCommand,
@@ -95,6 +106,9 @@ export interface CourseStoreState {
   lastUndoDescription?: string | null;
   lastRedoDescription?: string | null;
   versionHistory: VersionSnapshot[];
+  projects: ProjectSummary[];
+  currentProjectId: string | null;
+  isProjectBusy: boolean;
   assets: AssetItem[];
   myAssets: SavedCustomAsset[];
 }
@@ -172,6 +186,12 @@ export class CourseStore {
   private showComments = true;
   private showVariablePreview = true;
   private versionHistory: VersionSnapshot[] = [];
+  private projects: ProjectSummary[] = [];
+  private currentProjectId: string | null = null;
+  private currentProjectCreatedAt: string | null = null;
+  private isProjectBusy = false;
+  private projectSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  private isFlushingProject = false;
   private assets: AssetItem[] = [...DEFAULT_ASSETS];
   private myAssets: SavedCustomAsset[] = [...DEFAULT_MY_ASSETS];
 
@@ -282,6 +302,134 @@ export class CourseStore {
     }
 
     void this.restoreMedia();
+    void this.refreshProjects();
+  }
+
+  // ---- Project library -------------------------------------------------
+
+  private summariseProject(
+    course: CourseManifest,
+    id: string,
+    createdAt: string,
+    updatedAt: string
+  ): ProjectSummary {
+    return {
+      id,
+      title: course.title || 'Untitled course',
+      createdAt,
+      updatedAt,
+      slideCount: course.pages.length,
+      bytes: JSON.stringify(dehydrateManifest(course)).length,
+    };
+  }
+
+  public async refreshProjects(): Promise<void> {
+    try {
+      this.projects = await listProjects();
+    } catch {
+      this.projects = [];
+    }
+    this.listeners.forEach((listener) => listener());
+  }
+
+  /** Writes the open course into the library, creating an entry the first time. */
+  public async saveCurrentProject(asNewCopy = false): Promise<void> {
+    if (this.isProjectBusy) return;
+    this.isProjectBusy = true;
+    this.listeners.forEach((listener) => listener());
+    try {
+      // "Save as new" on an already-saved course behaves like "make a copy": the open course
+      // becomes the copy, so the header and the library never show two identical names.
+      if (asNewCopy && this.currentProjectId) {
+        this.course = { ...this.course, title: copyTitle(this.course.title) };
+      }
+      const id = asNewCopy ? makeProjectId() : this.currentProjectId ?? makeProjectId();
+      const createdAt = asNewCopy ? undefined : this.currentProjectCreatedAt ?? undefined;
+      const saved = await saveProject(this.course, { id, createdAt });
+      this.currentProjectId = saved.id;
+      this.currentProjectCreatedAt = saved.createdAt;
+      this.projects = sortProjects([
+        ...this.projects.filter((entry) => entry.id !== saved.id),
+        this.summariseProject(this.course, saved.id, saved.createdAt, saved.updatedAt),
+      ]);
+    } catch {
+      // Saving is best effort; the course stays open and editable.
+    } finally {
+      this.isProjectBusy = false;
+      this.listeners.forEach((listener) => listener());
+    }
+  }
+
+  public async openProjectById(id: string): Promise<boolean> {
+    const project = await loadProject(id);
+    if (!project) return false;
+    this.startNewCourse(project.course, `Before opening · ${this.course.title}`);
+    this.currentProjectId = project.id;
+    this.currentProjectCreatedAt = project.createdAt;
+    this.isProjectBusy = false;
+    this.listeners.forEach((listener) => listener());
+    return true;
+  }
+
+  public async deleteProjectById(id: string): Promise<void> {
+    await deleteStoredProject(id);
+    this.projects = this.projects.filter((entry) => entry.id !== id);
+    if (this.currentProjectId === id) {
+      this.currentProjectId = null;
+      this.currentProjectCreatedAt = null;
+    }
+    this.listeners.forEach((listener) => listener());
+  }
+
+  public async renameProjectById(id: string, title: string): Promise<void> {
+    const clean = title.trim();
+    if (!clean) return;
+    if (this.currentProjectId === id) {
+      this.course = { ...this.course, title: clean };
+      await this.saveCurrentProject();
+      return;
+    }
+    await renameStoredProject(id, clean);
+    await this.refreshProjects();
+  }
+
+  public async duplicateProjectById(id: string): Promise<string | null> {
+    const project = await loadProject(id);
+    if (!project) return null;
+    const copy: CourseManifest = { ...project.course, title: copyTitle(project.course.title) };
+    const saved = await saveProject(copy);
+    this.projects = sortProjects([
+      ...this.projects,
+      this.summariseProject(copy, saved.id, saved.createdAt, saved.updatedAt),
+    ]);
+    this.listeners.forEach((listener) => listener());
+    return saved.id;
+  }
+
+  /** Detaches the open course from the library without touching the stored file. */
+  public setCurrentProjectId(id: string | null): void {
+    this.currentProjectId = id;
+    if (!id) this.currentProjectCreatedAt = null;
+    this.listeners.forEach((listener) => listener());
+  }
+
+  private scheduleProjectAutosave(): void {
+    if (!this.currentProjectId || this.isFlushingProject) return;
+    if (this.projectSaveTimer) clearTimeout(this.projectSaveTimer);
+    this.projectSaveTimer = setTimeout(() => {
+      this.projectSaveTimer = null;
+      void this.flushCurrentProject();
+    }, 1800);
+  }
+
+  private async flushCurrentProject(): Promise<void> {
+    if (!this.currentProjectId || this.isFlushingProject) return;
+    this.isFlushingProject = true;
+    try {
+      await this.saveCurrentProject();
+    } finally {
+      this.isFlushingProject = false;
+    }
   }
 
   private persistSession(): void {
@@ -385,6 +533,7 @@ export class CourseStore {
     if (shouldCommit) {
       this.commitUndo();
     }
+    this.scheduleProjectAutosave();
     this.isSaving = true;
     this.lastSavedTime = Date.now();
     try {
@@ -485,6 +634,9 @@ export class CourseStore {
       lastUndoDescription: globalCommandManager.getLastUndoDescription(),
       lastRedoDescription: globalCommandManager.getLastRedoDescription(),
       versionHistory: this.versionHistory,
+      projects: this.projects,
+      currentProjectId: this.currentProjectId,
+      isProjectBusy: this.isProjectBusy,
       assets: this.assets,
       myAssets: this.myAssets,
     };
@@ -2839,6 +2991,13 @@ export function useCourseStore() {
       (n) => n.id === state.selectedNodeId
     ),
     loadCourse: (course: CourseManifest) => globalCourseStore.loadCourse(course),
+    refreshProjects: () => globalCourseStore.refreshProjects(),
+    saveCurrentProject: (asNewCopy?: boolean) => globalCourseStore.saveCurrentProject(asNewCopy),
+    openProjectById: (id: string) => globalCourseStore.openProjectById(id),
+    deleteProjectById: (id: string) => globalCourseStore.deleteProjectById(id),
+    renameProjectById: (id: string, title: string) => globalCourseStore.renameProjectById(id, title),
+    duplicateProjectById: (id: string) => globalCourseStore.duplicateProjectById(id),
+    setCurrentProjectId: (id: string | null) => globalCourseStore.setCurrentProjectId(id),
     startNewCourse: (course: CourseManifest, snapshotLabel?: string) =>
       globalCourseStore.startNewCourse(course, snapshotLabel),
     updateManifest: (updates: Partial<CourseManifest>) => globalCourseStore.updateManifest(updates),

@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, shell } from 'e
 import fs from 'node:fs';
 import path from 'node:path';
 import { listTtsVoices, synthesizeSpeech } from './tts';
+import { isValidProjectId, projectFilePath, summariseProject } from './projects';
 
 const APP_NAME = 'SCORM Canva Studio';
 const WINDOW_BACKGROUND = '#0f172a';
@@ -133,6 +134,10 @@ const MEDIA_MIME_BY_EXT: Record<string, string> = {
 
 function mediaDirectory(): string {
   return path.join(app.getPath('userData'), 'media');
+}
+
+function projectsDirectory(): string {
+  return path.join(app.getPath('userData'), 'courses');
 }
 
 type MediaPutPayload = { id?: unknown; bytes?: unknown };
@@ -324,8 +329,7 @@ async function handleSecretGet(event: Electron.IpcMainInvokeEvent, provider: unk
 }
 
 function registerIpcHandlers(): void {
-  ipcMain.handle('desktop:save-file', handleSaveFile);
-  ipcMain.handle('desktop:open-course-json', handleOpenCourseJson);
+  ipcMain.handle('desktop:save-file', handleSaveFile);  ipcMain.handle('desktop:open-course-json', handleOpenCourseJson);
   ipcMain.handle('desktop:media-put', handleMediaPut);
   ipcMain.handle('desktop:media-get', handleMediaGet);
   ipcMain.handle('desktop:ai-request', handleAiRequest);
@@ -342,6 +346,79 @@ function registerIpcHandlers(): void {
   ipcMain.handle('desktop:tts-synthesize', async (event, payload: { text?: unknown; voice?: unknown }) => {
     assertTrustedSender(event);
     return synthesizeSpeech(payload?.text, payload?.voice);
+  });
+
+  ipcMain.handle('desktop:projects-list', async (event) => {
+    assertTrustedSender(event);
+    const directory = projectsDirectory();
+    try {
+      const names = await fs.promises.readdir(directory);
+      const projects: NonNullable<ReturnType<typeof summariseProject>>[] = [];
+      for (const name of names) {
+        if (!name.toLowerCase().endsWith('.json')) continue;
+        const id = name.slice(0, -'.json'.length);
+        if (!isValidProjectId(id)) continue;
+        try {
+          const full = projectFilePath(directory, id);
+          const [raw, stat] = await Promise.all([
+            fs.promises.readFile(full, 'utf8'),
+            fs.promises.stat(full),
+          ]);
+          const summary = summariseProject(id, raw, stat.size);
+          if (summary) projects.push(summary);
+        } catch {
+          // Skip files that vanished or are unreadable.
+        }
+      }
+      return { ok: true as const, projects };
+    } catch {
+      return { ok: true as const, projects: [] };
+    }
+  });
+
+  ipcMain.handle('desktop:projects-save', async (event, payload: { id?: unknown; json?: unknown }) => {
+    assertTrustedSender(event);
+    const id = payload?.id;
+    const json = payload?.json;
+    if (!isValidProjectId(id)) return { ok: false as const, error: 'Invalid project id' };
+    if (typeof json !== 'string' || json.length === 0) {
+      return { ok: false as const, error: 'Empty project data' };
+    }
+    if (json.length > 64 * 1024 * 1024) return { ok: false as const, error: 'Project is too large' };
+
+    try {
+      const directory = projectsDirectory();
+      await fs.promises.mkdir(directory, { recursive: true });
+      const target = projectFilePath(directory, id);
+      const temporary = `${target}.tmp`;
+      await fs.promises.writeFile(temporary, json, 'utf8');
+      await fs.promises.rename(temporary, target);
+      return { ok: true as const };
+    } catch (error) {
+      return { ok: false as const, error: error instanceof Error ? error.message : 'Save failed' };
+    }
+  });
+
+  ipcMain.handle('desktop:projects-load', async (event, id: unknown) => {
+    assertTrustedSender(event);
+    if (!isValidProjectId(id)) return { ok: false as const, error: 'Invalid project id' };
+    try {
+      const json = await fs.promises.readFile(projectFilePath(projectsDirectory(), id), 'utf8');
+      return { ok: true as const, json };
+    } catch {
+      return { ok: false as const, error: 'Project not found' };
+    }
+  });
+
+  ipcMain.handle('desktop:projects-delete', async (event, id: unknown) => {
+    assertTrustedSender(event);
+    if (!isValidProjectId(id)) return { ok: false as const, error: 'Invalid project id' };
+    try {
+      await fs.promises.rm(projectFilePath(projectsDirectory(), id), { force: true });
+      return { ok: true as const };
+    } catch (error) {
+      return { ok: false as const, error: error instanceof Error ? error.message : 'Delete failed' };
+    }
   });
   ipcMain.handle('desktop:get-paths', (event) => {
     assertTrustedSender(event);

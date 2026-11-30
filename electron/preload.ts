@@ -41,6 +41,26 @@ const bridge = {
     voice: string
   ): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; error: string }> =>
     ipcRenderer.invoke('desktop:tts-synthesize', { text, voice }),
+  projectsList: (): Promise<
+    | {
+        ok: true;
+        projects: {
+          id: string;
+          title: string;
+          createdAt: string;
+          updatedAt: string;
+          slideCount: number;
+          bytes: number;
+        }[];
+      }
+    | { ok: false; error: string }
+  > => ipcRenderer.invoke('desktop:projects-list'),
+  projectsSave: (id: string, json: string): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('desktop:projects-save', { id, json }),
+  projectsLoad: (id: string): Promise<{ ok: true; json: string } | { ok: false; error: string }> =>
+    ipcRenderer.invoke('desktop:projects-load', id),
+  projectsDelete: (id: string): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('desktop:projects-delete', id),
   getPaths: (): Promise<AppPaths> => ipcRenderer.invoke('desktop:get-paths'),
   onMenuAction: (callback: (action: string) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, action: string) => callback(action);
