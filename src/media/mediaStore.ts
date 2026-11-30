@@ -440,15 +440,15 @@ export interface ScormMediaFile {
 }
 
 /**
- * Externalises slide imagery into `media/<file>` entries for the SCORM package.
- * Narration audio stays inline because the standalone player embeds the course JSON.
+ * Externalises slide imagery and narration audio into `media/<file>` entries for the SCORM
+ * package. Audio used to be inlined as a data URL, which duplicated every MP3 inside the
+ * generated player and made narrated courses megabytes larger than necessary.
  */
 export async function extractScormMedia(
   manifest: CourseManifest
 ): Promise<{ manifest: CourseManifest; files: ScormMediaFile[] }> {
   const files = new Map<string, ScormMediaFile>();
-  const imagePaths = new Map<string, string>();
-  const narrationInline = new Map<string, string>();
+  const mediaPaths = new Map<string, string>();
 
   for (const url of Array.from(new Set(collectMediaUrls(manifest)))) {
     const stored = url.startsWith('data:') ? dataUrlToBytes(url) : await readMedia(url);
@@ -457,21 +457,20 @@ export async function extractScormMedia(
     const id = ref ? mediaIdOf(ref) : await contentId(stored.bytes, stored.mime);
     const path = `media/${id}`;
     files.set(path, { path, bytes: stored.bytes, mime: stored.mime });
-    imagePaths.set(url, path);
-    narrationInline.set(url, bytesToDataUrl(stored.bytes, stored.mime));
+    mediaPaths.set(url, path);
   }
 
   const pages = manifest.pages.map((page) => {
     const nodes = page.nodes.map((node: CanvasNode) => {
       if (!isPictureNode(node)) return node;
-      const next = imagePaths.get(node.url);
+      const next = mediaPaths.get(node.url);
       return next ? { ...node, url: next } : node;
     });
     const narration = page.audioNarration as LooseNarration | undefined;
     const narrationValue = narrationUrl(narration);
     const nextNarration =
-      narration && narrationValue && narrationInline.has(narrationValue)
-        ? mapNarration(narration, (url) => narrationInline.get(url) ?? url)
+      narration && narrationValue && mediaPaths.has(narrationValue)
+        ? mapNarration(narration, (url) => mediaPaths.get(url) ?? url)
         : narration;
     return { ...page, nodes, audioNarration: nextNarration };
   });

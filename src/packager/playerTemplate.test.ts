@@ -102,3 +102,30 @@ test('hotspot questions render regions and feed the shared scorer', () => {
   assert.match(withHotspot, /n\.type === 'quiz' \|\| n\.type === 'hotspot'/, 'hotspot points excluded from scoring');
   assert.doesNotThrow(() => new Function(script));
 });
+
+test('slide narration is played from the packaged audio', () => {
+  const manifest = {
+    ...CYBERSECURITY_COURSE,
+    pages: [
+      {
+        ...CYBERSECURITY_COURSE.pages[0],
+        audioNarration: {
+          audioUrl: 'media/narration.mp3',
+          name: 'Slide 1 narration',
+          duration: 12,
+          autoPlay: true,
+        },
+      },
+    ],
+  };
+  const withNarration = generateStandalonePlayerHtml(manifest);
+  const script = withNarration.match(/<script>([\s\S]*?)<\/script>/)![1];
+
+  assert.ok(withNarration.includes('id="narration-bar"'), 'narration controls missing from the player UI');
+  assert.ok(withNarration.includes('function loadNarration'), 'narration loader missing');
+  assert.match(withNarration, /renderPage\(\)[\s\S]*?loadNarration\(p\)/, 'narration never starts on page render');
+  assert.ok(withNarration.includes('new Audio(audio.audioUrl)'), 'audio element never created');
+  assert.ok(withNarration.includes('media/narration.mp3'), 'narration URL missing from the bundle');
+  assert.ok(script.includes('autoPlay !== false'), 'autoPlay preference ignored');
+  assert.doesNotThrow(() => new Function(script));
+});

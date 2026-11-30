@@ -101,7 +101,7 @@ test('references without stored bytes are left untouched', async () => {
   assert.equal((hydrated.pages[0].nodes[0] as { url: string }).url, missing);
 });
 
-test('SCORM export writes images as media files and keeps narration inline', async () => {
+test('SCORM export writes images and narration as media files', async () => {
   const imageBytes = Buffer.from(PNG_BASE64, 'base64');
   const audioBytes = Buffer.from('fake-audio', 'utf8');
   const image = await addMediaBlob(new Blob([imageBytes], { type: 'image/png' }));
@@ -116,5 +116,11 @@ test('SCORM export writes images as media files and keeps narration inline', asy
   const imageFile = files.find((file) => file.path === `media/${mediaIdOf(image.ref)}`);
   assert.ok(imageFile, 'image should be packaged as a file');
   assert.equal(imageFile?.bytes.byteLength, imageBytes.byteLength);
-  assert.match(manifest.pages[0].audioNarration?.audioUrl ?? '', /^data:audio\/mpeg;base64,/);
+
+  const audioPath = `media/${mediaIdOf(audio.ref)}`;
+  assert.equal(manifest.pages[0].audioNarration?.audioUrl, audioPath);
+  const audioFile = files.find((file) => file.path === audioPath);
+  assert.ok(audioFile, 'narration should be packaged as a file, not inlined');
+  assert.equal(audioFile?.bytes.byteLength, audioBytes.byteLength);
+  assert.equal(audioFile?.mime, 'audio/mpeg');
 });

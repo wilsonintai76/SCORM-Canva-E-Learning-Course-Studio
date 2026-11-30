@@ -15,6 +15,7 @@ import {
   Layers,
   ListChecks,
   MessageSquare,
+  Mic,
   Moon,
   Palette,
   Play,
@@ -62,6 +63,7 @@ export interface QuickActionContext {
   setIsShortcutsModalOpen: (open: boolean) => void;
   openQuizFromSlide: () => void;
   openSyllabusBuilder: () => void;
+  openNarration: () => void;
   setIsPdfImportOpen: (open: boolean) => void;
   setIsExportModalOpen: (open: boolean) => void;
   setIsPdfModalOpen: (open: boolean) => void;
@@ -95,6 +97,7 @@ export function buildQuickActions(ctx: QuickActionContext): QuickActionItem[] {
     setIsShortcutsModalOpen,
     openQuizFromSlide,
     openSyllabusBuilder,
+    openNarration,
     setIsPdfImportOpen,
     setIsExportModalOpen,
     setIsPdfModalOpen,
@@ -334,6 +337,15 @@ export function buildQuickActions(ctx: QuickActionContext): QuickActionItem[] {
         keywords: ['quiz', 'question', 'convert', 'self test', 'assessment', 'score'],
         icon: <ListChecks className="w-3.5 h-3.5 text-emerald-400" />,
         execute: () => openQuizFromSlide(),
+      },
+      {
+        id: 'narrate_slides',
+        category: 'Tools',
+        title: 'Narrate Slides',
+        subtitle: 'Read each slide’s speaker notes aloud and bundle the audio',
+        keywords: ['narration', 'voice', 'tts', 'text to speech', 'audio', 'voiceover', 'speak', 'malay'],
+        icon: <Mic className="w-3.5 h-3.5 text-cyan-400" />,
+        execute: () => openNarration(),
       },
       {
         id: 'import_pdf',

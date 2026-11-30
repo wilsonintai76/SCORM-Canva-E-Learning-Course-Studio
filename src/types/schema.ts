@@ -198,6 +198,10 @@ export interface AudioNarration {
   duration?: number;
   autoPlay?: boolean;
   waveform?: number[];
+  /** Text-to-speech voice that produced this audio, e.g. `ms-MY-OsmanNeural`. */
+  voice?: string;
+  /** Set when the audio was synthesised from the slide's speaker notes. */
+  source?: 'recording' | 'upload' | 'tts';
 }
 
 export interface CanvasGuide {
@@ -232,6 +236,8 @@ export interface Page {
   transition?: PageTransition;
   audioNarration?: AudioNarration;
   notes?: string;
+  /** Voice used when narrating this slide; falls back to the course default. */
+  narrationVoice?: string;
 }
 
 export interface CanvasComment {
@@ -353,6 +359,8 @@ export interface CourseManifest {
   comments?: CanvasComment[];
   theme?: GlobalTheme;
   branching?: BranchingConnection[];
+  /** Default text-to-speech voice for slides that do not pick one. */
+  narrationVoice?: string;
 }
 
 export interface SuspendPayload {

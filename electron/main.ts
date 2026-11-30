@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, shell } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import { listTtsVoices, synthesizeSpeech } from './tts';
 
 const APP_NAME = 'SCORM Canva Studio';
 const WINDOW_BACKGROUND = '#0f172a';
@@ -330,6 +331,18 @@ function registerIpcHandlers(): void {
   ipcMain.handle('desktop:ai-request', handleAiRequest);
   ipcMain.handle('desktop:secret-set', handleSecretSet);
   ipcMain.handle('desktop:secret-get', handleSecretGet);
+  ipcMain.handle('desktop:tts-voices', async (event) => {
+    assertTrustedSender(event);
+    try {
+      return { ok: true as const, voices: await listTtsVoices() };
+    } catch (error) {
+      return { ok: false as const, error: error instanceof Error ? error.message : String(error) };
+    }
+  });
+  ipcMain.handle('desktop:tts-synthesize', async (event, payload: { text?: unknown; voice?: unknown }) => {
+    assertTrustedSender(event);
+    return synthesizeSpeech(payload?.text, payload?.voice);
+  });
   ipcMain.handle('desktop:get-paths', (event) => {
     assertTrustedSender(event);
     const userData = app.getPath('userData');

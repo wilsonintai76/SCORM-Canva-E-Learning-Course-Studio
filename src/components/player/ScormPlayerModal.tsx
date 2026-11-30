@@ -4,6 +4,7 @@ import { ScormClient } from '../../scorm/client';
 import { ScormLessonStatus, resolveLessonStatus } from '../../scorm/completion';
 import { sanitizeEmbedUrl } from '../../scorm/embed';
 import { isHotspotAnswerCorrect } from '../../scorm/hotspot';
+import { NarrationPlayer } from './NarrationPlayer';
 import { CanvasNode, HotspotNode, QuizNode } from '../../types/schema';
 import { interpolateVariables } from '../../utils/variableInterpolator';
 import {
@@ -317,6 +318,9 @@ export const ScormPlayerModal: React.FC = () => {
 
       {/* Main Slide Presentation Viewport */}
       <main className="flex-1 w-full flex items-center justify-center relative overflow-hidden p-4">
+        {currentPage && (
+          <NarrationPlayer narration={currentPage.audioNarration} pageKey={currentPage.id} />
+        )}
         {currentPage && (
           <div
             ref={stageRef}

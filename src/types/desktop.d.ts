@@ -26,6 +26,13 @@ interface DesktopBridge {
   }): Promise<{ status: number; text: string }>;
   secretSet(provider: string, key: string): Promise<{ ok: boolean; encrypted?: boolean; error?: string }>;
   secretGet(provider: string): Promise<string>;
+  ttsVoices(): Promise<
+    | { ok: true; voices: { shortName: string; locale: string; gender: string }[] }
+    | { ok: false; error: string }
+  >;
+  ttsSynthesize(text: string, voice: string): Promise<
+    { ok: true; bytes: Uint8Array } | { ok: false; error: string }
+  >;
   getPaths(): Promise<DesktopAppPaths>;
   onMenuAction(callback: (action: string) => void): () => void;
 }

@@ -78,6 +78,7 @@ export interface CourseStoreState {
   isQuizFromSlideOpen: boolean;
   quizFromSlidePageIndex: number;
   isSyllabusBuilderOpen: boolean;
+  isNarrationOpen: boolean;
   isCommandBarOpen: boolean;
   activeInspectorTab: InspectorTab;
   activeSidebarTab: SidebarTab;
@@ -158,6 +159,7 @@ export class CourseStore {
   private isQuizFromSlideOpen = false;
   private quizFromSlidePageIndex = 0;
   private isSyllabusBuilderOpen = false;
+  private isNarrationOpen = false;
   private isCommandBarOpen = false;
   private activeInspectorTab: InspectorTab = 'element';
   private activeSidebarTab: SidebarTab = 'templates';
@@ -464,6 +466,7 @@ export class CourseStore {
       isQuizFromSlideOpen: this.isQuizFromSlideOpen,
       quizFromSlidePageIndex: this.quizFromSlidePageIndex,
       isSyllabusBuilderOpen: this.isSyllabusBuilderOpen,
+      isNarrationOpen: this.isNarrationOpen,
       isCommandBarOpen: this.isCommandBarOpen,
       activeInspectorTab: this.activeInspectorTab,
       activeSidebarTab: this.activeSidebarTab,
@@ -2140,6 +2143,48 @@ export class CourseStore {
     this.notify(recordHistory);
   }
 
+  public updatePageById(pageId: string, updates: Partial<Page>, recordHistory = true): void {
+    const index = this.course.pages.findIndex((page) => page.id === pageId);
+    if (index < 0) return;
+    if (recordHistory) {
+      this.pushUndo('Update slide properties');
+    }
+    this.course.pages[index] = { ...this.course.pages[index], ...updates };
+    this.notify(recordHistory);
+  }
+
+  /** Starts a narration batch; the whole run collapses into a single undo step. */
+  public beginNarrationBatch(): void {
+    this.pushUndo('Generate narration');
+  }
+
+  /** Applies narration audio without persisting on every slide, so long batches stay responsive. */
+  public applyPageNarration(
+    pageId: string,
+    narration: AudioNarration | undefined,
+    narrationVoice?: string
+  ): void {
+    const page = this.course.pages.find((entry) => entry.id === pageId);
+    if (!page) return;
+    page.audioNarration = narration;
+    if (narrationVoice) page.narrationVoice = narrationVoice;
+    this.listeners.forEach((listener) => listener());
+  }
+
+  public endNarrationBatch(): void {
+    this.notify(true);
+  }
+
+  public openNarration(): void {
+    this.isNarrationOpen = true;
+    this.notify(false);
+  }
+
+  public closeNarration(): void {
+    this.isNarrationOpen = false;
+    this.notify(false);
+  }
+
   public addNode(
     nodeType: NodeType,
     initialPos?: { x: number; y: number },
@@ -2863,6 +2908,14 @@ export function useCourseStore() {
     setIsQuizFromSlideOpen: (open: boolean) => globalCourseStore.setIsQuizFromSlideOpen(open),
     openSyllabusBuilder: () => globalCourseStore.openSyllabusBuilder(),
     setIsSyllabusBuilderOpen: (open: boolean) => globalCourseStore.setIsSyllabusBuilderOpen(open),
+    openNarration: () => globalCourseStore.openNarration(),
+    closeNarration: () => globalCourseStore.closeNarration(),
+    beginNarrationBatch: () => globalCourseStore.beginNarrationBatch(),
+    endNarrationBatch: () => globalCourseStore.endNarrationBatch(),
+    applyPageNarration: (pageId: string, narration: AudioNarration | undefined, narrationVoice?: string) =>
+      globalCourseStore.applyPageNarration(pageId, narration, narrationVoice),
+    updatePageById: (pageId: string, updates: Partial<Page>, recordHistory?: boolean) =>
+      globalCourseStore.updatePageById(pageId, updates, recordHistory),
     convertSlideToQuiz: (
       pageIndex: number,
       quizNode: QuizNode,

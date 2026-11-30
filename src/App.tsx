@@ -23,6 +23,7 @@ import { PdfHandoutModal } from './components/modals/PdfHandoutModal';
 import { PdfImportModal } from './components/modals/PdfImportModal';
 import { QuizFromSlideModal } from './components/modals/QuizFromSlideModal';
 import { SyllabusBuilderModal } from './components/modals/SyllabusBuilderModal';
+import { NarrationModal } from './components/modals/NarrationModal';
 import { GlobalCommandBar } from './components/navigation/GlobalCommandBar';
 import { DesktopMenuBridge } from './components/desktop/DesktopMenuBridge';
 
@@ -59,6 +60,7 @@ export default function App() {
       <PdfImportModal />
       <QuizFromSlideModal />
       <SyllabusBuilderModal />
+      <NarrationModal />
     </div>
   );
 }

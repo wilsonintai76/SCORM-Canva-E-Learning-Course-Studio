@@ -119,6 +119,49 @@ export function generateStandalonePlayerHtml(manifest: CourseManifest): string {
       position: absolute;
       overflow: hidden;
     }
+    .narration-bar {
+      position: absolute;
+      left: 16px;
+      bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 70%;
+      padding: 5px 12px 5px 5px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 10px 20px -6px rgba(0, 0, 0, 0.6);
+      color: #e2e8f0;
+      font-size: 12px;
+      z-index: 40;
+    }
+    .narration-bar[hidden] {
+      display: none;
+    }
+    .narration-toggle {
+      flex: none;
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 9999px;
+      background: #0891b2;
+      color: #ffffff;
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .narration-toggle:hover {
+      background: #06b6d4;
+    }
+    .narration-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .quiz-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
@@ -253,6 +296,11 @@ export function generateStandalonePlayerHtml(manifest: CourseManifest): string {
 
     <div id="viewport">
       <div id="slide-stage"></div>
+      <div id="narration-bar" class="narration-bar" hidden>
+        <button id="narration-toggle" class="narration-toggle" type="button" title="Play narration"
+          aria-label="Play narration">&#9654;</button>
+        <span id="narration-label" class="narration-label"></span>
+      </div>
     </div>
 
     <footer>
@@ -388,6 +436,76 @@ export function generateStandalonePlayerHtml(manifest: CourseManifest): string {
       var elProgressBar = document.getElementById("progress-bar");
       var elStatusBadge = document.getElementById("status-badge");
       var elScoreBadge = document.getElementById("score-badge");
+      var elNarrationBar = document.getElementById("narration-bar");
+      var elNarrationToggle = document.getElementById("narration-toggle");
+      var elNarrationLabel = document.getElementById("narration-label");
+      var narrationAudio = null;
+
+      function setNarrationState(isPlaying) {
+        if (!elNarrationToggle) return;
+        elNarrationToggle.innerHTML = isPlaying ? "&#10074;&#10074;" : "&#9654;";
+        elNarrationToggle.title = isPlaying ? "Pause narration" : "Play narration";
+        elNarrationToggle.setAttribute("aria-label", isPlaying ? "Pause narration" : "Play narration");
+      }
+
+      function stopNarration() {
+        if (!narrationAudio) return;
+        try {
+          narrationAudio.pause();
+          narrationAudio.removeAttribute("src");
+          narrationAudio.load();
+        } catch (e) {}
+        narrationAudio = null;
+        setNarrationState(false);
+      }
+
+      /**
+       * Starts the slide's narration. Browsers only allow audible autoplay after a user
+       * gesture, so a rejected play() leaves the button showing for a deliberate click.
+       */
+      function loadNarration(page) {
+        stopNarration();
+        var audio = page && page.audioNarration;
+        if (!elNarrationBar) return;
+        if (!audio || !audio.audioUrl) {
+          elNarrationBar.hidden = true;
+          return;
+        }
+
+        elNarrationBar.hidden = false;
+        elNarrationLabel.textContent = audio.name || "Slide narration";
+        narrationAudio = new Audio(audio.audioUrl);
+        narrationAudio.preload = "auto";
+        narrationAudio.addEventListener("play", function() { setNarrationState(true); });
+        narrationAudio.addEventListener("pause", function() { setNarrationState(false); });
+        narrationAudio.addEventListener("ended", function() { setNarrationState(false); });
+        narrationAudio.addEventListener("error", function() {
+          elNarrationLabel.textContent = "Narration could not be loaded";
+          elNarrationBar.hidden = false;
+          setNarrationState(false);
+        });
+
+        if (audio.autoPlay !== false) {
+          var attempt = narrationAudio.play();
+          if (attempt && typeof attempt.catch === "function") {
+            attempt.catch(function() { setNarrationState(false); });
+          }
+        }
+      }
+
+      if (elNarrationToggle) {
+        elNarrationToggle.addEventListener("click", function() {
+          if (!narrationAudio) return;
+          if (narrationAudio.paused) {
+            var resume = narrationAudio.play();
+            if (resume && typeof resume.catch === "function") {
+              resume.catch(function() { setNarrationState(false); });
+            }
+          } else {
+            narrationAudio.pause();
+          }
+        });
+      }
 
       elTitle.textContent = manifest.title || "Interactive Course";
       elStage.style.width = stageWidth + "px";
@@ -474,6 +592,7 @@ export function generateStandalonePlayerHtml(manifest: CourseManifest): string {
         if (!pages[currentIndex]) return;
         var p = pages[currentIndex];
         elStage.innerHTML = "";
+        loadNarration(p);
 
         if (p.background && p.background.value) {
           elStage.style.background = p.background.value;

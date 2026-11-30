@@ -32,6 +32,15 @@ const bridge = {
   secretSet: (provider: string, key: string): Promise<{ ok: boolean; encrypted?: boolean; error?: string }> =>
     ipcRenderer.invoke('desktop:secret-set', { provider, key }),
   secretGet: (provider: string): Promise<string> => ipcRenderer.invoke('desktop:secret-get', provider),
+  ttsVoices: (): Promise<
+    | { ok: true; voices: { shortName: string; locale: string; gender: string }[] }
+    | { ok: false; error: string }
+  > => ipcRenderer.invoke('desktop:tts-voices'),
+  ttsSynthesize: (
+    text: string,
+    voice: string
+  ): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; error: string }> =>
+    ipcRenderer.invoke('desktop:tts-synthesize', { text, voice }),
   getPaths: (): Promise<AppPaths> => ipcRenderer.invoke('desktop:get-paths'),
   onMenuAction: (callback: (action: string) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, action: string) => callback(action);

@@ -24,6 +24,7 @@ import {
   History,
   FilePlus2,
   FileUp,
+  Mic,
   Wand2,
   ShieldCheck,
   GitBranch,
@@ -99,6 +100,7 @@ export const TopNavBar: React.FC = () => {
     setIsPdfImportOpen,
     openQuizFromSlide,
     openSyllabusBuilder,
+    openNarration,
     setIsAiPaletteOpen,
     openAiPalette,
     exportProjectJson,
@@ -275,6 +277,7 @@ export const TopNavBar: React.FC = () => {
       setIsShortcutsModalOpen,
       openQuizFromSlide,
       openSyllabusBuilder,
+      openNarration,
       setIsPdfImportOpen,
       setIsExportModalOpen,
       setIsPdfModalOpen,
@@ -925,6 +928,21 @@ export const TopNavBar: React.FC = () => {
                 <div className="truncate">
                   <div className="text-xs font-medium leading-snug">Import PDF as Slides</div>
                   <div className="text-[10px] text-slate-400">One slide image per PDF page</div>
+                </div>
+              </button>
+
+              <button
+                role="menuitem"
+                onClick={() => {
+                  openNarration();
+                  closeAllMenus();
+                }}
+                className="w-full px-3 py-1.5 flex items-center gap-2.5 hover:bg-slate-800/90 hover:text-white text-left transition-colors cursor-pointer text-slate-200"
+              >
+                <Mic className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <div className="truncate">
+                  <div className="text-xs font-medium leading-snug">Narrate Slides</div>
+                  <div className="text-[10px] text-slate-400">Read notes aloud, bundle the audio</div>
                 </div>
               </button>
 
