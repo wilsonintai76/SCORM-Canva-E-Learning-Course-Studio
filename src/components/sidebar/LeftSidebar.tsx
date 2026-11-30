@@ -40,7 +40,7 @@ import {
 export const LeftSidebar: React.FC = () => {
   const {
     addNode,
-    loadCourse,
+    startNewCourse,
     applySlideLayout,
     addSlideWithLayout,
     setIsAiPaletteOpen,
@@ -543,7 +543,12 @@ export const LeftSidebar: React.FC = () => {
             </h4>
             <div className="space-y-3">
               <div
-                onClick={() => loadCourse(COURSE_TEMPLATES.cybersecurity)}
+                onClick={() =>
+                  startNewCourse(
+                    COURSE_TEMPLATES.cybersecurity,
+                    `Before starter course · ${course.title}`
+                  )
+                }
                 className="p-3 rounded-lg border border-slate-700 bg-slate-800 hover:border-blue-500 cursor-pointer transition-colors"
               >
                 <div className="text-xs font-bold text-slate-200 mb-1 flex items-center justify-between">
@@ -558,7 +563,12 @@ export const LeftSidebar: React.FC = () => {
               </div>
 
               <div
-                onClick={() => loadCourse(COURSE_TEMPLATES.workplace_safety)}
+                onClick={() =>
+                  startNewCourse(
+                    COURSE_TEMPLATES.workplace_safety,
+                    `Before starter course · ${course.title}`
+                  )
+                }
                 className="p-3 rounded-lg border border-slate-700 bg-slate-800 hover:border-blue-500 cursor-pointer transition-colors"
               >
                 <div className="text-xs font-bold text-slate-200 mb-1 flex items-center justify-between">

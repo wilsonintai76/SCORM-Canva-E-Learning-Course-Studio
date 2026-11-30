@@ -1,0 +1,47 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org/). The version in `package.json` is the
+single source of truth: it names the installer, appears in the title bar, and is written into every
+exported SCORM package as a comment, so a package on an LMS can always be traced to a build.
+
+## [1.0.0] - 2026-11-30
+
+First versioned release. Everything below is included in this build; earlier installers were all
+labelled `0.0.0` and could not be told apart.
+
+### Authoring
+
+- Import a PDF as slides — one full-slide image per page, with the page text extracted into speaker
+  notes. Quality, fit mode, destination and notes can be set before importing.
+- Convert an imported page into a native scored quiz in a single undo step, optionally keeping the
+  page picture behind the question.
+- Build a course skeleton from a pasted syllabus: AI outline when a provider is configured,
+  deterministic heading-based outline otherwise.
+- Hotspot questions — regions drawn on a picture, single or multi-select answers, per-region
+  feedback, scored into `cmi.core.score.raw`.
+- Embed node for external activities, restricted to `http`/`https` with sandbox presets.
+- Spoken narration — read a slide's speaker notes with Edge neural voices (318 voices including
+  Malay), per-slide voice choice or one voice for the whole course, stored and bundled with the
+  course.
+- Reopen an exported `.zip` and keep editing it; media is restored from the package.
+
+### SCORM
+
+- `cmi.core.lesson_status` now honours `completionCriteria` and can report `failed`. Previously the
+  package only reported success on reaching the last slide, so an LMS could never see a failed
+  attempt.
+- Visited pages are tracked and persisted through `suspend_data`.
+- Narration audio is externalised to `media/<id>.mp3` instead of being inlined as base64, so
+  narrated courses no longer duplicate every file inside `index.html`.
+
+### AI
+
+- Bring-your-own-key providers (Gemini, DeepSeek, OpenAI, Ollama, custom) with keys encrypted at
+  rest via the OS keychain.
+- AI Studio reachable from the top bar and from the syllabus builder.
+
+### Platform
+
+- Electron desktop build with an offline media store and a filesystem-backed course cache.
+- Version history: named snapshots, restore, delete, 20 retained, plus an automatic snapshot before
+  any action that replaces the current course.

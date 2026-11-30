@@ -2,6 +2,7 @@ import { CourseManifest } from '../types/schema';
 import { resolveLessonStatus } from '../scorm/completion';
 import { sanitizeEmbedUrl } from '../scorm/embed';
 import { isHotspotAnswerCorrect } from '../scorm/hotspot';
+import { generatorComment } from '../version';
 
 /**
  * Builds standalone, zero-dependency SCORM 1.2 HTML5 runtime package
@@ -17,6 +18,7 @@ export function generateStandalonePlayerHtml(manifest: CourseManifest): string {
   );
 
   return `<!DOCTYPE html>
+<!-- ${generatorComment()} -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">

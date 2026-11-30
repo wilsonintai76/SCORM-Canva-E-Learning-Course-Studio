@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import html2canvas from 'html2canvas';
 import { useCourseStore } from '../../store/courseStore';
 import { saveDataUrlWithDialog, saveTextWithDialog } from '../../utils/saveFile';
+import { APP_BUILD_DATE, APP_NAME, APP_VERSION } from '../../version';
 import { createBlankCourse } from '../../data/blankCourse';
 import { filterQuickActions, QuickActionItem } from '../../utils/quickActions';
 import { buildQuickActions } from './quickActionCatalog';
@@ -349,6 +350,12 @@ export const TopNavBar: React.FC = () => {
               SCORM Canva
               <span className="text-[10px] font-semibold text-blue-400 bg-blue-950/80 border border-blue-800/80 px-1.5 py-0.2 rounded">
                 1.2
+              </span>
+              <span
+                className="text-[10px] font-medium text-slate-500 hover:text-slate-300 transition-colors cursor-default"
+                title={`${APP_NAME} ${APP_VERSION} — build ${APP_BUILD_DATE}`}
+              >
+                v{APP_VERSION}
               </span>
             </span>
           </div>
