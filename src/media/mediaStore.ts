@@ -1,4 +1,4 @@
-import { AudioNarration, CanvasNode, CourseManifest, Page } from '../types/schema';
+﻿import { AudioNarration, CanvasNode, CourseManifest, Page } from '../types/schema';
 
 /** Narration objects in the wild use either `audioUrl` (schema) or a legacy `dataUrl` key. */
 type LooseNarration = AudioNarration & { dataUrl?: string };
@@ -298,9 +298,13 @@ export function sizeForUrl(url: string | null | undefined): number {
   return refMeta.get(ref)?.size ?? 0;
 }
 
+function isPictureNode(node: CanvasNode): node is CanvasNode & { url: string } {
+  return (node.type === 'image' || node.type === 'hotspot') && Boolean(node.url);
+}
+
 function mapPageUrls(page: Page, map: (url: string) => string): Page {
   const nodes = page.nodes.map((node: CanvasNode) => {
-    if (node.type === 'image' && node.url) {
+    if (isPictureNode(node)) {
       const next = map(node.url);
       return next === node.url ? node : { ...node, url: next };
     }
@@ -318,7 +322,7 @@ export function collectMediaUrls(manifest: CourseManifest): string[] {
   const urls: string[] = [];
   manifest.pages.forEach((page) => {
     page.nodes.forEach((node) => {
-      if (node.type === 'image' && node.url) urls.push(node.url);
+      if (isPictureNode(node)) urls.push(node.url);
     });
     if (page.audioNarration) {
       const url = narrationUrl(page.audioNarration as LooseNarration);
@@ -331,7 +335,7 @@ export function collectMediaUrls(manifest: CourseManifest): string[] {
 export function collectNodeMediaUrls(nodes: CanvasNode[]): string[] {
   const urls: string[] = [];
   nodes.forEach((node) => {
-    if (node.type === 'image' && node.url) urls.push(node.url);
+    if (isPictureNode(node)) urls.push(node.url);
   });
   return urls;
 }
@@ -365,7 +369,7 @@ export async function hydrateNodes(nodes: CanvasNode[]): Promise<CanvasNode[]> {
     })
   );
   return nodes.map((node) => {
-    if (node.type !== 'image' || !node.url) return node;
+    if (!isPictureNode(node)) return node;
     const next = resolved.get(node.url);
     return next ? { ...node, url: next } : node;
   });
@@ -381,7 +385,7 @@ export function dehydrateManifest(manifest: CourseManifest): CourseManifest {
 
 export function dehydrateNodes(nodes: CanvasNode[]): CanvasNode[] {
   return nodes.map((node) => {
-    if (node.type !== 'image' || !node.url) return node;
+    if (!isPictureNode(node)) return node;
     const ref = refForUrl(node.url);
     return ref && ref !== node.url ? { ...node, url: ref } : node;
   });
@@ -459,7 +463,7 @@ export async function extractScormMedia(
 
   const pages = manifest.pages.map((page) => {
     const nodes = page.nodes.map((node: CanvasNode) => {
-      if (node.type !== 'image' || !node.url) return node;
+      if (!isPictureNode(node)) return node;
       const next = imagePaths.get(node.url);
       return next ? { ...node, url: next } : node;
     });

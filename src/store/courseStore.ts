@@ -20,6 +20,7 @@ import { CYBERSECURITY_COURSE } from '../data/templates';
 import { SlideLayout } from '../data/slideLayouts';
 import { DEFAULT_COURSE_VARIABLES } from '../utils/variableInterpolator';
 import { DEFAULT_ASSETS } from '../data/assetsData';
+import { EMBED_SANDBOX_PRESETS } from '../scorm/embed';
 import {
   DEFAULT_RESOURCE_ASSETS,
   applyBrandTokensToResourceNodes,
@@ -62,6 +63,8 @@ export interface CourseStoreState {
   isPreviewOpen: boolean;
   isDebuggerOpen: boolean;
   isAiPaletteOpen: boolean;
+  aiPaletteTab: 'course' | 'quiz' | 'settings';
+  syllabusDraft: { text: string; title: string };
   isExportModalOpen: boolean;
   isShortcutsModalOpen: boolean;
   isVersionHistoryOpen: boolean;
@@ -71,6 +74,10 @@ export interface CourseStoreState {
   isMediaManagerOpen: boolean;
   isBranchingFlowOpen: boolean;
   isPdfModalOpen: boolean;
+  isPdfImportOpen: boolean;
+  isQuizFromSlideOpen: boolean;
+  quizFromSlidePageIndex: number;
+  isSyllabusBuilderOpen: boolean;
   isCommandBarOpen: boolean;
   activeInspectorTab: InspectorTab;
   activeSidebarTab: SidebarTab;
@@ -135,6 +142,8 @@ export class CourseStore {
   private isPreviewOpen = false;
   private isDebuggerOpen = false;
   private isAiPaletteOpen = false;
+  private aiPaletteTab: 'course' | 'quiz' | 'settings' = 'course';
+  private syllabusDraft: { text: string; title: string } = { text: '', title: '' };
   private isExportModalOpen = false;
   private isShortcutsModalOpen = false;
   private isVersionHistoryOpen = false;
@@ -144,6 +153,11 @@ export class CourseStore {
   private isMediaManagerOpen = false;
   private isBranchingFlowOpen = false;
   private isPdfModalOpen = false;
+  private isPdfImportOpen = false;
+  private pendingPdfImportFile: File | null = null;
+  private isQuizFromSlideOpen = false;
+  private quizFromSlidePageIndex = 0;
+  private isSyllabusBuilderOpen = false;
   private isCommandBarOpen = false;
   private activeInspectorTab: InspectorTab = 'element';
   private activeSidebarTab: SidebarTab = 'templates';
@@ -435,6 +449,8 @@ export class CourseStore {
       isPreviewOpen: this.isPreviewOpen,
       isDebuggerOpen: this.isDebuggerOpen,
       isAiPaletteOpen: this.isAiPaletteOpen,
+      aiPaletteTab: this.aiPaletteTab,
+      syllabusDraft: this.syllabusDraft,
       isExportModalOpen: this.isExportModalOpen,
       isShortcutsModalOpen: this.isShortcutsModalOpen,
       isVersionHistoryOpen: this.isVersionHistoryOpen,
@@ -444,6 +460,10 @@ export class CourseStore {
       isMediaManagerOpen: this.isMediaManagerOpen,
       isBranchingFlowOpen: this.isBranchingFlowOpen,
       isPdfModalOpen: this.isPdfModalOpen,
+      isPdfImportOpen: this.isPdfImportOpen,
+      isQuizFromSlideOpen: this.isQuizFromSlideOpen,
+      quizFromSlidePageIndex: this.quizFromSlidePageIndex,
+      isSyllabusBuilderOpen: this.isSyllabusBuilderOpen,
       isCommandBarOpen: this.isCommandBarOpen,
       activeInspectorTab: this.activeInspectorTab,
       activeSidebarTab: this.activeSidebarTab,
@@ -518,6 +538,51 @@ export class CourseStore {
   public setIsPdfModalOpen(open: boolean): void {
     this.isPdfModalOpen = open;
     this.notify();
+  }
+
+  /** Opens the PDF-to-slides importer, optionally pre-loading a dropped file. */
+  public openPdfImporter(file?: File): void {
+    this.pendingPdfImportFile = file ?? null;
+    this.isPdfImportOpen = true;
+    this.notify(false);
+  }
+
+  public setIsPdfImportOpen(open: boolean): void {
+    if (!open) this.pendingPdfImportFile = null;
+    this.isPdfImportOpen = open;
+    this.notify(false);
+  }
+
+  public consumePendingPdfImportFile(): File | null {
+    const file = this.pendingPdfImportFile;
+    this.pendingPdfImportFile = null;
+    return file;
+  }
+
+  /** Opens the quiz dialog for a slide, defaulting to the active one. */
+  public openQuizFromSlide(pageIndex?: number): void {
+    const target =
+      pageIndex !== undefined && pageIndex >= 0 && pageIndex < this.course.pages.length
+        ? pageIndex
+        : this.activePageIndex;
+    this.quizFromSlidePageIndex = target;
+    this.isQuizFromSlideOpen = true;
+    this.notify(false);
+  }
+
+  public setIsQuizFromSlideOpen(open: boolean): void {
+    this.isQuizFromSlideOpen = open;
+    this.notify(false);
+  }
+
+  public openSyllabusBuilder(): void {
+    this.isSyllabusBuilderOpen = true;
+    this.notify(false);
+  }
+
+  public setIsSyllabusBuilderOpen(open: boolean): void {
+    this.isSyllabusBuilderOpen = open;
+    this.notify(false);
   }
 
   public setShowRulers(show: boolean): void {
@@ -1855,6 +1920,17 @@ export class CourseStore {
     this.notify();
   }
 
+  /** Opens the AI palette, optionally straight on the provider/key settings tab. */
+  public openAiPalette(tab: 'course' | 'quiz' | 'settings' = 'course'): void {
+    this.aiPaletteTab = tab;
+    this.isAiPaletteOpen = true;
+    this.notify(false);
+  }
+
+  public setSyllabusDraft(draft: { text: string; title: string }): void {
+    this.syllabusDraft = draft;
+  }
+
   public addPage(): void {
     this.pushUndo();
     const newPageNumber = this.course.pages.length + 1;
@@ -1933,6 +2009,59 @@ export class CourseStore {
     this.course.pages.push(newPage);
     this.activePageIndex = this.course.pages.length - 1;
     this.selectedNodeId = null;
+    this.notify();
+  }
+
+  /** Appends (or replaces with) slides produced by the PDF importer as one undoable step. */
+  public importSlides(pages: Page[], mode: 'append' | 'replace' = 'append'): void {
+    if (pages.length === 0) return;
+    this.pushUndo(mode === 'replace' ? 'Replace slides from PDF' : 'Import slides from PDF');
+    if (mode === 'replace') {
+      this.course.pages = pages;
+      this.activePageIndex = 0;
+    } else {
+      const insertAt = this.course.pages.length;
+      this.course.pages.splice(insertAt, 0, ...pages);
+      this.activePageIndex = insertAt;
+    }
+    this.selectedNodeId = null;
+    this.selectedNodeIds = [];
+    this.deepSelectedNodeId = null;
+    this.deepSelectedGroupId = null;
+    this.course.updatedAt = new Date().toISOString();
+    this.notify();
+  }
+
+  /**
+   * Swaps a slide's content for a native quiz so a PDF page becomes a SCORM-scored question.
+   * The page picture can stay behind the question as context.
+   */
+  public convertSlideToQuiz(
+    pageIndex: number,
+    quizNode: QuizNode,
+    options: { keepPageImage?: boolean; title?: string } = {}
+  ): void {
+    const page = this.course.pages[pageIndex];
+    if (!page) return;
+    this.pushUndo('Convert slide to quiz');
+
+    const background = options.keepPageImage
+      ? page.nodes.find((node) => node.type === 'image')
+      : undefined;
+    const nodes: CanvasNode[] = background
+      ? [{ ...background, zIndex: 0 }, { ...quizNode, zIndex: 1 }]
+      : [{ ...quizNode, zIndex: 1 }];
+
+    this.course.pages[pageIndex] = {
+      ...page,
+      title: (options.title || '').trim() || page.title,
+      nodes,
+      groups: [],
+    };
+    this.activePageIndex = pageIndex;
+    this.selectedNodeId = quizNode.id;
+    this.selectedNodeIds = [quizNode.id];
+    this.course.updatedAt = new Date().toISOString();
     this.notify();
   }
 
@@ -2102,6 +2231,38 @@ export class CourseStore {
         points: 25,
         showFeedbackImmediately: true,
         themeColor: this.course.theme?.primaryColor || '#2563eb',
+        zIndex: maxZ,
+      };
+    } else if (nodeType === 'hotspot') {
+      newNode = {
+        id,
+        type: 'hotspot',
+        x: posX,
+        y: posY,
+        width: 560,
+        height: 340,
+        url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80',
+        alt: 'Interactive hotspot image',
+        question: 'Click the correct area of the image.',
+        quizType: 'single',
+        regions: [],
+        points: 10,
+        showFeedbackImmediately: true,
+        themeColor: this.course.theme?.primaryColor || '#2563eb',
+        zIndex: maxZ,
+      };
+    } else if (nodeType === 'embed') {
+      newNode = {
+        id,
+        type: 'embed',
+        x: posX,
+        y: posY,
+        width: 640,
+        height: 360,
+        url: '',
+        title: 'Interactive activity',
+        allowFullscreen: true,
+        sandbox: EMBED_SANDBOX_PRESETS.default,
         zIndex: maxZ,
       };
     } else if (nodeType === 'callout') {
@@ -2675,6 +2836,9 @@ export function useCourseStore() {
     setIsPreviewOpen: (open: boolean) => globalCourseStore.setIsPreviewOpen(open),
     setIsDebuggerOpen: (open: boolean) => globalCourseStore.setIsDebuggerOpen(open),
     setIsAiPaletteOpen: (open: boolean) => globalCourseStore.setIsAiPaletteOpen(open),
+    openAiPalette: (tab?: 'course' | 'quiz' | 'settings') => globalCourseStore.openAiPalette(tab),
+    setSyllabusDraft: (draft: { text: string; title: string }) =>
+      globalCourseStore.setSyllabusDraft(draft),
     setIsExportModalOpen: (open: boolean) => globalCourseStore.setIsExportModalOpen(open),
     setIsShortcutsModalOpen: (open: boolean) => globalCourseStore.setIsShortcutsModalOpen(open),
     setIsVersionHistoryOpen: (open: boolean) => globalCourseStore.setIsVersionHistoryOpen(open),
@@ -2690,6 +2854,20 @@ export function useCourseStore() {
       globalCourseStore.setIsBranchingFlowOpen(open),
     setIsPdfModalOpen: (open: boolean) =>
       globalCourseStore.setIsPdfModalOpen(open),
+    openPdfImporter: (file?: File) => globalCourseStore.openPdfImporter(file),
+    setIsPdfImportOpen: (open: boolean) => globalCourseStore.setIsPdfImportOpen(open),
+    consumePendingPdfImportFile: () => globalCourseStore.consumePendingPdfImportFile(),
+    importSlides: (pages: Page[], mode?: 'append' | 'replace') =>
+      globalCourseStore.importSlides(pages, mode),
+    openQuizFromSlide: (pageIndex?: number) => globalCourseStore.openQuizFromSlide(pageIndex),
+    setIsQuizFromSlideOpen: (open: boolean) => globalCourseStore.setIsQuizFromSlideOpen(open),
+    openSyllabusBuilder: () => globalCourseStore.openSyllabusBuilder(),
+    setIsSyllabusBuilderOpen: (open: boolean) => globalCourseStore.setIsSyllabusBuilderOpen(open),
+    convertSlideToQuiz: (
+      pageIndex: number,
+      quizNode: QuizNode,
+      options?: { keepPageImage?: boolean; title?: string }
+    ) => globalCourseStore.convertSlideToQuiz(pageIndex, quizNode, options),
     setIsCommandBarOpen: (open: boolean) =>
       globalCourseStore.setIsCommandBarOpen(open),
     setActiveInspectorTab: (tab: InspectorTab) =>

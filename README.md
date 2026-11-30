@@ -28,6 +28,52 @@ npm run dist:win   # per-machine NSIS installer in release/
 The installer is unsigned; Windows SmartScreen will warn on first run until a code-signing
 certificate is configured.
 
+## Importing PDFs
+
+Existing decks and worksheets can be pulled straight into a course: **Project Actions → Import PDF
+as Slides**, the Quick Actions palette (`import`), or drop a `.pdf` onto the canvas.
+
+- Every PDF page is rendered to a PNG (1440 / 1920 / 2560 px wide) and becomes one slide, so the
+  result is pixel-perfect without reconstructing fonts or layout.
+- The slide title comes from the first line of text on the page, and the same text is stored as the
+  image's alt text for accessibility.
+- The page's **text layer is copied into the speaker notes** (unless you untick it), rebuilt from the
+  PDF's fragments into reading-order paragraphs. The importer reports how many pages had text, so a
+  scanned PDF is obvious up front.
+- Page fit: *Fit inside slide* (letterbox) or *Fill slide* (crops the edges).
+- Slides are added after the current ones, or replace the whole deck — either way it is a single
+  undo step.
+- Imported pages are copied into the media store as `media://<hash>.png` and written as real
+  `media/` files inside the SCORM package, so the LMS plays them offline.
+- The picture itself stays a picture (use *Convert page to quiz* for a native question); the notes
+  are plain editable text, and PDF links/animations are not carried over.
+
+### Turning an imported page into a scored question
+
+A picture of a test cannot be graded, so convert those pages instead: select the page picture and
+use **Convert page to quiz** in the inspector, or run **Convert Slide to Quiz** from Quick Actions.
+
+- Pick the slide, write the prompt and answers, mark the correct one (single, multiple or true/false).
+- Feedback and an optional explanation are pre-filled with sensible SCORM defaults.
+- The picture is replaced by a native quiz node; tick *Keep the page picture behind the question*
+  when the page is a diagram the learner should still see.
+- The conversion is a single undo step, and the result is validated against the same rules the
+  SCORM export uses, so the question really does report `score.raw` to the LMS.
+
+## Hotspot questions
+
+**Elements → Hotspot Question** adds a picture the learner has to click: "click the micrometer",
+"click the worn tooth", "click the valve that is open".
+
+- Drop regions on the picture in the inspector (drag to move, drag a corner to resize). Region
+  coordinates are stored relative to the image, so they survive resizing the node or the slide.
+- Mark one or more regions correct, give each a label and optional feedback.
+- Answer type: *One region* (single choice) or *All correct regions* (multiple select).
+- Scored exactly like a quiz: points roll into `cmi.core.score.raw`, and a course whose completion
+  rule requires the quiz needs the hotspot answered correctly.
+- The editor draws regions as overlays; the learner only sees them in Preview and in the packaged
+  player. A drag pushes a single undo entry that restores the original position.
+
 ## AI providers (bring your own key)
 
 The AI palette works with **your own** key or a **local model** - no requests pass through any
@@ -51,6 +97,29 @@ server of ours. Open the palette, click the gear icon, then pick a provider:
 - Quality note: coding-tuned models (e.g. `qwen2.5-coder`) sometimes ignore the requested topic.
   Use a general instruct model such as `llama3.1:8b` for course writing.
 
+## Building a course from a syllabus
+
+**Project Actions → Build from Syllabus** (or the `syllabus` quick action) turns existing curriculum
+into a course in three reviewable steps:
+
+1. **Syllabus** — paste the text, or load a `.pdf` (its text layer is extracted, no OCR). A course
+   title is optional.
+2. **Outline** — one model call maps the syllabus into modules → topics → learning objectives, shown
+   as a checklist. Untick anything that should not become a slide. With no provider configured the
+   outline is derived deterministically from headings, so this step always works offline.
+3. **Slides** — one model call per selected topic writes the slide (headline, body, callout) and, if
+   enabled, a scored quiz on each module's last topic. Slides are appended to the course in syllabus
+   order as a single undo step.
+
+Notes:
+
+- The whole run is undoable with `Ctrl+Z`, so a bad outline costs nothing.
+- A topic whose call fails falls back to an offline skeleton (title plus its objectives) instead of
+  aborting the run; the summary says how many fell back.
+- Prompts cap the syllabus at 20,000 characters and the outline at 12 modules / 60 topics.
+- Local 7–8B models handle step 2 poorly on long syllabi — prefer a hosted model for the outline
+  pass, or keep syllabi short.
+
 ## Where data lives
 
 | Data | Location |
@@ -65,7 +134,7 @@ small and the SCORM package ships real `media/` files instead of base64 blobs.
 
 ## Project layout
 
-```
+```text
 electron/          main + preload (window, native menu, IPC, AI proxy, secret store)
 src/
   components/      UI (canvas, inspector, sidebar, modals, palette)
@@ -73,7 +142,7 @@ src/
   media/           media store: refs, hydration, SCORM externalisation
   packager/        imsmanifest.xml + standalone player + zip
   scorm/           SCORM 1.2 runtime, suspend data, mock LMS
-  services/        AI providers, SCORM bundling
+  services/        AI providers, SCORM bundling, PDF rendering, syllabus outlines
   store/           course store (undo, versions, persistence)
   utils/           pure helpers
 ```

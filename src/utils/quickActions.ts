@@ -1,6 +1,6 @@
 import React from 'react';
 
-export type QuickActionCategory = 'Settings' | 'Commands' | 'Tools' | 'Export' | 'Navigation';
+export type QuickActionCategory = 'Settings' | 'Commands' | 'Tools' | 'Import' | 'Export' | 'Navigation';
 
 export interface QuickActionItem {
   id: string;

@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useCourseStore } from '../../store/courseStore';
 import { ScormClient } from '../../scorm/client';
-import { CanvasNode, QuizNode } from '../../types/schema';
+import { ScormLessonStatus, resolveLessonStatus } from '../../scorm/completion';
+import { sanitizeEmbedUrl } from '../../scorm/embed';
+import { isHotspotAnswerCorrect } from '../../scorm/hotspot';
+import { CanvasNode, HotspotNode, QuizNode } from '../../types/schema';
 import { interpolateVariables } from '../../utils/variableInterpolator';
 import {
   X,
@@ -26,7 +29,8 @@ export const ScormPlayerModal: React.FC = () => {
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string[]>>({});
   const [quizScores, setQuizScores] = useState<Record<string, number>>({});
   const [sessionScore, setSessionScore] = useState(0);
-  const [lessonStatus, setLessonStatus] = useState<'incomplete' | 'passed' | 'completed'>('incomplete');
+  const [lessonStatus, setLessonStatus] = useState<ScormLessonStatus>('incomplete');
+  const [visitedPages, setVisitedPages] = useState<Record<number, boolean>>({});
   const [showConsole, setShowConsole] = useState(false);
   const [consoleLogs, setConsoleLogs] = useState<string[]>([]);
 
@@ -37,6 +41,24 @@ export const ScormPlayerModal: React.FC = () => {
   const canvasHeight = course.canvasHeight || 540;
   const pages = course.pages || [];
   const passingScore = course.passingScore || 80;
+  const courseHasQuizzes = pages.some((page) =>
+    page.nodes.some((node) => node.type === 'quiz' || node.type === 'hotspot')
+  );
+
+  /** Single source of truth for cmi.core.lesson_status — shared with the packaged player. */
+  const nextLessonStatus = (
+    pct: number,
+    pageIndex: number,
+    visited: Record<number, boolean>
+  ): ScormLessonStatus =>
+    resolveLessonStatus({
+      criteria: course.completionCriteria,
+      percentageScore: pct,
+      passingScore,
+      visitedAllPages: pages.every((_, index) => visited[index]),
+      hasQuizzes: courseHasQuizzes,
+      isFinished: pageIndex === pages.length - 1,
+    });
 
   // Initialize SCORM session when modal opens
   useEffect(() => {
@@ -89,12 +111,11 @@ export const ScormPlayerModal: React.FC = () => {
     let earned = 0;
     pages.forEach((p) => {
       p.nodes.forEach((n) => {
-        if (n.type === 'quiz') {
-          const q = n as QuizNode;
-          const pts = q.points || 10;
+        if (n.type === 'quiz' || n.type === 'hotspot') {
+          const pts = (n as QuizNode).points || 10;
           totalPossible += pts;
-          if (updatedScores[q.id]) {
-            earned += updatedScores[q.id];
+          if (updatedScores[n.id]) {
+            earned += updatedScores[n.id];
           }
         }
       });
@@ -149,19 +170,14 @@ export const ScormPlayerModal: React.FC = () => {
         percentageScore: pct,
       });
 
-      const isPassed = pct >= passingScore;
-      const isLastSlide = currentPageIndex === pages.length - 1;
-
-      if (isPassed && isLastSlide) {
-        client.setLessonStatus('passed');
-        setLessonStatus('passed');
-      } else if (isLastSlide) {
-        client.setLessonStatus(isPassed ? 'passed' : 'completed');
-        setLessonStatus(isPassed ? 'passed' : 'completed');
-      }
+      const visited = { ...visitedPages, [currentPageIndex]: true };
+      const status = nextLessonStatus(pct, currentPageIndex, visited);
+      client.setLessonStatus(status);
+      setLessonStatus(status);
 
       setConsoleLogs((prev) => [
         `[LMS] LMSSetValue('cmi.core.score.raw', '${pct}') -> true`,
+        `[LMS] LMSSetValue('cmi.core.lesson_status', '${status}') -> true`,
         `[LMS] Quiz answered for #${quiz.id.slice(-5)} (Score: ${pct}%, Result: ${
           isFullyCorrect ? 'Correct' : 'Incorrect'
         })`,
@@ -176,14 +192,12 @@ export const ScormPlayerModal: React.FC = () => {
 
     if (client) {
       client.setLessonLocation(idx);
-      const isPassed = sessionScore >= passingScore;
-      const isLastSlide = idx === pages.length - 1;
+      const visited = { ...visitedPages, [idx]: true };
+      setVisitedPages(visited);
 
-      if (isLastSlide) {
-        const nextStatus = isPassed ? 'passed' : 'completed';
-        client.setLessonStatus(nextStatus);
-        setLessonStatus(nextStatus);
-      }
+      const status = nextLessonStatus(sessionScore, idx, visited);
+      client.setLessonStatus(status);
+      setLessonStatus(status);
 
       client.saveSuspendPayload({
         currentPageIndex: idx,
@@ -194,6 +208,7 @@ export const ScormPlayerModal: React.FC = () => {
 
       setConsoleLogs((prev) => [
         `[LMS] LMSSetValue('cmi.core.lesson_location', '${idx}') -> true`,
+        `[LMS] LMSSetValue('cmi.core.lesson_status', '${status}') -> true`,
         ...prev.slice(0, 30),
       ]);
     }
@@ -258,6 +273,8 @@ export const ScormPlayerModal: React.FC = () => {
                   ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                   : lessonStatus === 'completed'
                   ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30'
+                  : lessonStatus === 'failed'
+                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
                   : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
               }`}
             >
@@ -432,6 +449,150 @@ export const ScormPlayerModal: React.FC = () => {
                     <p className="text-xs leading-relaxed opacity-90">
                       {interpolateVariables(node.content, course.variables || [], runtimeVariables)}
                     </p>
+                  </div>
+                );
+              }
+
+              if (node.type === 'embed') {
+                const safeUrl = sanitizeEmbedUrl(node.url);
+                return (
+                  <div
+                    key={node.id}
+                    className="absolute rounded-lg overflow-hidden bg-white"
+                    style={{
+                      left: `${node.x}px`,
+                      top: `${node.y}px`,
+                      width: `${node.width}px`,
+                      height: `${node.height}px`,
+                      zIndex: node.zIndex || 1,
+                    }}
+                  >
+                    {safeUrl ? (
+                      <iframe
+                        src={safeUrl}
+                        title={node.title || 'External activity'}
+                        sandbox={node.sandbox || undefined}
+                        allowFullScreen={node.allowFullscreen}
+                        referrerPolicy="no-referrer-when-downgrade"
+                        className="w-full h-full border-0"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-amber-50 text-amber-700 text-xs p-4 text-center">
+                        This embed has no valid https:// URL — fix it in the inspector.
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              if (node.type === 'hotspot') {
+                const hotspot = node as HotspotNode;
+                const picks = quizAnswers[hotspot.id] || [];
+                const answeredHotspot = picks.length > 0;
+                const isRight = answeredHotspot && isHotspotAnswerCorrect(hotspot.regions, picks);
+
+                return (
+                  <div
+                    key={hotspot.id}
+                    className="absolute bg-white rounded-xl border border-slate-200/90 shadow-md p-4 flex flex-col"
+                    style={{
+                      left: `${hotspot.x}px`,
+                      top: `${hotspot.y}px`,
+                      width: `${hotspot.width}px`,
+                      height: `${hotspot.height}px`,
+                      zIndex: hotspot.zIndex || 1,
+                    }}
+                  >
+                    <div className="text-sm font-semibold text-slate-900 mb-2">
+                      {hotspot.question || 'Click the correct area of the image.'}
+                    </div>
+                    <div className="relative flex-1 rounded-lg overflow-hidden bg-slate-100">
+                      <img
+                        src={hotspot.url}
+                        alt={hotspot.alt}
+                        className="w-full h-full object-fill"
+                        draggable={false}
+                      />
+                      {hotspot.regions.map((region) => {
+                        const picked = picks.includes(region.id);
+                        return (
+                          <button
+                            key={region.id}
+                            type="button"
+                            title={region.label}
+                            onClick={() => {
+                              const nextPicks =
+                                hotspot.quizType === 'multiple'
+                                  ? picked
+                                    ? picks.filter((id) => id !== region.id)
+                                    : [...picks, region.id]
+                                  : [region.id];
+                              const nextAnswers = { ...quizAnswers, [hotspot.id]: nextPicks };
+                              const right = isHotspotAnswerCorrect(hotspot.regions, nextPicks);
+                              const nextScores = {
+                                ...quizScores,
+                                [hotspot.id]: right ? hotspot.points || 10 : 0,
+                              };
+                              setQuizAnswers(nextAnswers);
+                              setQuizScores(nextScores);
+                              const { pct } = calculateTotalScore(nextScores);
+                              setSessionScore(pct);
+                              if (client) {
+                                client.setScore(pct, 0, 100);
+                                const visited = { ...visitedPages, [currentPageIndex]: true };
+                                const status = nextLessonStatus(pct, currentPageIndex, visited);
+                                client.setLessonStatus(status);
+                                setLessonStatus(status);
+                                client.saveSuspendPayload({
+                                  currentPageIndex,
+                                  quizAnswers: nextAnswers,
+                                  quizScores: nextScores,
+                                  percentageScore: pct,
+                                });
+                                setConsoleLogs((prev) => [
+                                  `[LMS] LMSSetValue('cmi.core.score.raw', '${pct}') -> true`,
+                                  `[LMS] Hotspot picked: ${region.label || region.id} (Result: ${
+                                    right ? 'Correct' : 'Incorrect'
+                                  })`,
+                                  ...prev.slice(0, 30),
+                                ]);
+                              }
+                            }}
+                            className="absolute border-2 transition-colors cursor-pointer"
+                            style={{
+                              left: `${region.x * 100}%`,
+                              top: `${region.y * 100}%`,
+                              width: `${region.width * 100}%`,
+                              height: `${region.height * 100}%`,
+                              borderRadius: 6,
+                              borderStyle: picked ? 'solid' : 'dashed',
+                              borderColor: picked
+                                ? region.isCorrect
+                                  ? '#10b981'
+                                  : '#ef4444'
+                                : 'rgba(37,99,235,0.6)',
+                              backgroundColor: picked
+                                ? region.isCorrect
+                                  ? 'rgba(16,185,129,0.25)'
+                                  : 'rgba(239,68,68,0.22)'
+                                : 'rgba(37,99,235,0.12)',
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
+                    {answeredHotspot && (
+                      <div
+                        className={`mt-2 text-[11px] font-medium ${
+                          isRight ? 'text-emerald-600' : 'text-rose-600'
+                        }`}
+                      >
+                        {isRight
+                          ? 'Correct — that is the right area.'
+                          : 'Not quite — try another area.'}{' '}
+                        {hotspot.points || 10} pts
+                      </div>
+                    )}
                   </div>
                 );
               }

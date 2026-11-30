@@ -1,10 +1,20 @@
 import { CourseManifest } from '../types/schema';
+import { resolveLessonStatus } from '../scorm/completion';
+import { sanitizeEmbedUrl } from '../scorm/embed';
+import { isHotspotAnswerCorrect } from '../scorm/hotspot';
 
 /**
  * Builds standalone, zero-dependency SCORM 1.2 HTML5 runtime package
  */
 export function generateStandalonePlayerHtml(manifest: CourseManifest): string {
   const courseJson = JSON.stringify(manifest).replace(/<\/script>/gi, '<\\/script>');
+  // Same completion logic as the in-app preview, serialised into the player.
+  const completionSource = resolveLessonStatus.toString();
+  const embedUrlSource = sanitizeEmbedUrl.toString();
+  const hotspotScoreSource = isHotspotAnswerCorrect.toString();
+  const hasQuizzes = manifest.pages.some((page) =>
+    page.nodes.some((node) => node.type === 'quiz' || node.type === 'hotspot')
+  );
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -327,6 +337,28 @@ export function generateStandalonePlayerHtml(manifest: CourseManifest): string {
       var currentIndex = 0;
       var quizAnswers = {};
       var quizScores = {};
+      var visitedPages = {};
+      var courseHasQuizzes = ${hasQuizzes ? 'true' : 'false'};
+      var completionCriteria = manifest.completionCriteria || "all_pages_and_quiz";
+
+      /**
+       * Resolves cmi.core.lesson_status from the course's completion criteria.
+       * Injected from src/scorm/completion.ts so the preview and the package agree.
+       */
+      var resolveLessonStatus = ${completionSource};
+
+      /** Rejects anything that is not an absolute http(s) URL. */
+      var sanitizeEmbedUrl = ${embedUrlSource};
+
+      /** Hotspot answers are right when every correct region is picked and nothing else is. */
+      var isHotspotAnswerCorrect = ${hotspotScoreSource};
+
+      function allPagesVisited() {
+        for (var i = 0; i < pages.length; i++) {
+          if (!visitedPages[i]) return false;
+        }
+        return pages.length > 0;
+      }
 
       // Restore bookmark from suspend_data or lesson_location if available
       if (scormActive && api) {
@@ -343,6 +375,7 @@ export function generateStandalonePlayerHtml(manifest: CourseManifest): string {
             var sObj = JSON.parse(susp);
             if (sObj.quizAnswers) quizAnswers = sObj.quizAnswers;
             if (sObj.quizScores) quizScores = sObj.quizScores;
+            if (sObj.visitedPages) visitedPages = sObj.visitedPages;
           } catch(e){}
         }
       }
@@ -375,7 +408,7 @@ export function generateStandalonePlayerHtml(manifest: CourseManifest): string {
         var totalEarned = 0;
         pages.forEach(function(p) {
           (p.nodes || []).forEach(function(n) {
-            if (n.type === 'quiz') {
+            if (n.type === 'quiz' || n.type === 'hotspot') {
               var pts = n.points || 10;
               totalPossible += pts;
               if (quizScores[n.id]) {
@@ -392,8 +425,8 @@ export function generateStandalonePlayerHtml(manifest: CourseManifest): string {
       function updateScormState() {
         var scoreData = calculateScores();
         elScoreBadge.textContent = "Score: " + scoreData.pct + "%";
-        var isPassed = scoreData.pct >= passingScore;
         var isLast = currentIndex === pages.length - 1;
+        visitedPages[currentIndex] = true;
 
         if (scormActive && api) {
           api.LMSSetValue("cmi.core.lesson_location", String(currentIndex));
@@ -401,16 +434,26 @@ export function generateStandalonePlayerHtml(manifest: CourseManifest): string {
           api.LMSSetValue("cmi.core.score.min", "0");
           api.LMSSetValue("cmi.core.score.max", "100");
 
-          if (isPassed && isLast) {
-            api.LMSSetValue("cmi.core.lesson_status", "passed");
+          var status = resolveLessonStatus({
+            criteria: completionCriteria,
+            percentageScore: scoreData.pct,
+            passingScore: passingScore,
+            visitedAllPages: allPagesVisited(),
+            hasQuizzes: courseHasQuizzes,
+            isFinished: isLast
+          });
+          api.LMSSetValue("cmi.core.lesson_status", status);
+
+          if (status === "passed") {
             elStatusBadge.textContent = "Passed";
             elStatusBadge.className = "badge badge-passed";
-          } else if (isLast) {
-            api.LMSSetValue("cmi.core.lesson_status", isPassed ? "passed" : "completed");
-            elStatusBadge.textContent = isPassed ? "Passed" : "Completed";
-            elStatusBadge.className = "badge " + (isPassed ? "badge-passed" : "badge-status");
+          } else if (status === "completed") {
+            elStatusBadge.textContent = "Completed";
+            elStatusBadge.className = "badge badge-status";
+          } else if (status === "failed") {
+            elStatusBadge.textContent = "Not passed";
+            elStatusBadge.className = "badge badge-status";
           } else {
-            api.LMSSetValue("cmi.core.lesson_status", "incomplete");
             elStatusBadge.textContent = "Incomplete";
             elStatusBadge.className = "badge badge-status";
           }
@@ -419,6 +462,7 @@ export function generateStandalonePlayerHtml(manifest: CourseManifest): string {
             v: 1,
             quizAnswers: quizAnswers,
             quizScores: quizScores,
+            visitedPages: visitedPages,
             pct: scoreData.pct
           };
           api.LMSSetValue("cmi.suspend_data", JSON.stringify(suspData));
@@ -481,10 +525,34 @@ export function generateStandalonePlayerHtml(manifest: CourseManifest): string {
             div.innerHTML = "<strong style='display:block;margin-bottom:6px;font-size:15px;'>" +
               (node.title || "Note") + "</strong><p style='font-size:13px;line-height:1.4;margin:0;'>" +
               (node.content || "") + "</p>";
+          } else if (node.type === "embed") {
+            var embedUrl = sanitizeEmbedUrl(node.url);
+            if (!embedUrl) {
+              div.style.padding = "16px";
+              div.style.borderRadius = "8px";
+              div.style.background = "#fef3c7";
+              div.style.borderLeft = "4px solid #f59e0b";
+              div.style.color = "#92400e";
+              div.style.fontSize = "13px";
+              div.textContent = "This external activity has no valid https URL.";
+            } else {
+              var frame = document.createElement("iframe");
+              frame.src = embedUrl;
+              frame.title = node.title || "External activity";
+              frame.style.width = "100%";
+              frame.style.height = "100%";
+              frame.style.border = "0";
+              frame.style.borderRadius = (node.borderRadius || 0) + "px";
+              frame.style.background = "#ffffff";
+              frame.setAttribute("referrerpolicy", "no-referrer-when-downgrade");
+              frame.setAttribute("loading", "lazy");
+              if (node.allowFullscreen) frame.setAttribute("allowfullscreen", "true");
+              if (node.sandbox) frame.setAttribute("sandbox", node.sandbox);
+              div.appendChild(frame);
+            }
           } else if (node.type === "quiz") {
             var card = document.createElement("div");
             card.className = "quiz-card";
-
             var qText = document.createElement("div");
             qText.className = "quiz-question";
             qText.textContent = node.question;
@@ -562,6 +630,102 @@ export function generateStandalonePlayerHtml(manifest: CourseManifest): string {
             card.appendChild(optContainer);
             card.appendChild(feedbackEl);
             div.appendChild(card);
+          } else if (node.type === "hotspot") {
+            var hsCard = document.createElement("div");
+            hsCard.className = "quiz-card";
+            hsCard.style.padding = "14px";
+
+            var hsPrompt = document.createElement("div");
+            hsPrompt.className = "quiz-question";
+            hsPrompt.textContent = node.question || "Click the correct area of the image.";
+            hsCard.appendChild(hsPrompt);
+
+            var hsStage = document.createElement("div");
+            hsStage.style.position = "relative";
+            hsStage.style.width = "100%";
+            hsStage.style.borderRadius = "8px";
+            hsStage.style.overflow = "hidden";
+            hsStage.style.background = "#f8fafc";
+
+            var hsImg = document.createElement("img");
+            hsImg.src = node.url;
+            hsImg.alt = node.alt || "Interactive image";
+            hsImg.style.display = "block";
+            hsImg.style.width = "100%";
+            hsImg.style.height = "auto";
+            hsStage.appendChild(hsImg);
+
+            var hsFeedback = document.createElement("div");
+            hsFeedback.className = "quiz-feedback";
+
+            var savedSpots = quizAnswers[node.id] || [];
+
+            (node.regions || []).forEach(function(region) {
+              var spot = document.createElement("button");
+              spot.type = "button";
+              spot.title = region.label || "Click this area";
+              spot.style.position = "absolute";
+              spot.style.left = (region.x * 100) + "%";
+              spot.style.top = (region.y * 100) + "%";
+              spot.style.width = (region.width * 100) + "%";
+              spot.style.height = (region.height * 100) + "%";
+              spot.style.border = "2px dashed rgba(37,99,235,0.55)";
+              spot.style.background = "rgba(37,99,235,0.12)";
+              spot.style.borderRadius = "6px";
+              spot.style.cursor = "pointer";
+              spot.style.padding = "0";
+              spot.setAttribute("aria-label", region.label || "Hotspot");
+
+              if (savedSpots.indexOf(region.id) !== -1) {
+                spot.style.border = "2px solid " + (region.isCorrect ? "#10b981" : "#ef4444");
+                spot.style.background = region.isCorrect ? "rgba(16,185,129,0.25)" : "rgba(239,68,68,0.22)";
+              }
+
+              spot.addEventListener("click", function() {
+                var isMultiSpot = node.quizType === "multiple";
+                var picks = quizAnswers[node.id] || [];
+                if (isMultiSpot) {
+                  picks = picks.indexOf(region.id) === -1
+                    ? picks.concat([region.id])
+                    : picks.filter(function(x) { return x !== region.id; });
+                } else {
+                  picks = [region.id];
+                }
+                quizAnswers[node.id] = picks;
+
+                var regions = node.regions || [];
+                var isRight = isHotspotAnswerCorrect(regions, picks);
+                quizScores[node.id] = isRight ? (node.points || 10) : 0;
+
+                hsStage.querySelectorAll("button").forEach(function(btn, idx) {
+                  var item = regions[idx];
+                  if (!item) return;
+                  if (picks.indexOf(item.id) !== -1) {
+                    btn.style.border = "2px solid " + (item.isCorrect ? "#10b981" : "#ef4444");
+                    btn.style.background = item.isCorrect ? "rgba(16,185,129,0.25)" : "rgba(239,68,68,0.22)";
+                  } else {
+                    btn.style.border = "2px dashed rgba(37,99,235,0.55)";
+                    btn.style.background = "rgba(37,99,235,0.12)";
+                  }
+                });
+
+                var clickedFeedback = region.feedback;
+                if (!clickedFeedback) {
+                  clickedFeedback = isRight
+                    ? ((node.quizLogic && node.quizLogic.correctFeedback) || "Correct! Well done.")
+                    : ((node.quizLogic && node.quizLogic.incorrectFeedback) || "Not the right area — try again.");
+                }
+                hsFeedback.textContent = clickedFeedback;
+                hsFeedback.className = "quiz-feedback " + (isRight ? "show-correct" : "show-incorrect");
+                updateScormState();
+              });
+
+              hsStage.appendChild(spot);
+            });
+
+            hsCard.appendChild(hsStage);
+            hsCard.appendChild(hsFeedback);
+            div.appendChild(hsCard);
           }
 
           elStage.appendChild(div);

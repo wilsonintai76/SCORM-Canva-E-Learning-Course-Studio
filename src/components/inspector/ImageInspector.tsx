@@ -1,9 +1,11 @@
 import React from 'react';
 import { ImageNode } from '../../types/schema';
+import { ListChecks } from 'lucide-react';
 
 interface Props {
   node: ImageNode;
   onUpdate: (updates: Partial<ImageNode>) => void;
+  onConvertToQuiz?: () => void;
 }
 
 const PRESET_IMAGES = [
@@ -13,7 +15,7 @@ const PRESET_IMAGES = [
   { label: 'Modern Office', url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=700&q=80' },
 ];
 
-export const ImageInspector: React.FC<Props> = ({ node, onUpdate }) => {
+export const ImageInspector: React.FC<Props> = ({ node, onUpdate, onConvertToQuiz }) => {
   return (
     <div className="space-y-4 text-xs">
       <div>
@@ -81,6 +83,23 @@ export const ImageInspector: React.FC<Props> = ({ node, onUpdate }) => {
           className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 bg-slate-900 border-slate-700"
         />
       </div>
+
+      {onConvertToQuiz && (
+        <div className="pt-3 mt-1 border-t border-slate-800">
+          <button
+            onClick={onConvertToQuiz}
+            title="Replace this page image with a native, LMS-scored question"
+            className="w-full px-2.5 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 hover:text-white transition-colors flex items-center justify-center gap-1.5 font-semibold cursor-pointer"
+          >
+            <ListChecks className="w-3.5 h-3.5" />
+            Convert page to quiz
+          </button>
+          <p className="text-[10px] text-slate-500 mt-1.5 leading-snug">
+            A picture of a test cannot be scored. This swaps the page picture for a native question the
+            LMS can track.
+          </p>
+        </div>
+      )}
     </div>
   );
 };

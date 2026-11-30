@@ -5,7 +5,9 @@ import { ImageInspector } from './ImageInspector';
 import { QuizInspector } from './QuizInspector';
 import { ShapeInspector } from './ShapeInspector';
 import { CalloutInspector } from './CalloutInspector';
-import { TextNode, ImageNode, QuizNode, ShapeNode, CalloutNode, CourseManifest } from '../../types/schema';
+import { EmbedInspector } from './EmbedInspector';
+import { HotspotInspector } from './HotspotInspector';
+import { TextNode, ImageNode, QuizNode, ShapeNode, CalloutNode, EmbedNode, HotspotNode, CourseManifest } from '../../types/schema';
 import { ColorPaletteGenerator } from './ColorPaletteGenerator';
 import { VariableManager } from './VariableManager';
 import { QuizLogicInspector } from './QuizLogicInspector';
@@ -63,6 +65,7 @@ export const InspectorPanel: React.FC = () => {
     saveSelectionToMyAssets,
     toggleLockNode,
     updateNode,
+    pushUndo,
     deleteNode,
     duplicateNode,
     bringToFront,
@@ -73,6 +76,7 @@ export const InspectorPanel: React.FC = () => {
     distributeNodes,
     updateActivePage,
     updateManifest,
+    openQuizFromSlide,
     setIsAiPaletteOpen,
     activeInspectorTab: activeTab,
     setActiveInspectorTab: setActiveTab,
@@ -335,7 +339,7 @@ export const InspectorPanel: React.FC = () => {
             {/* Fieldset disabling property editing when node is locked */}
             <fieldset
               disabled={selectedNode.isLocked}
-              className={selectedNode.isLocked ? 'opacity-40 pointer-events-none select-none filter grayscale-[30%] space-y-4' : 'space-y-4'}
+              className={selectedNode.isLocked ? 'opacity-40 pointer-events-none select-none filter grayscale-30 space-y-4' : 'space-y-4'}
             >
               {/* Geometry Coordinates */}
               <div className="grid grid-cols-2 gap-2 text-xs mb-4">
@@ -695,6 +699,7 @@ export const InspectorPanel: React.FC = () => {
                 <ImageInspector
                   node={selectedNode as ImageNode}
                   onUpdate={(updates) => updateNode(selectedNode.id, updates)}
+                  onConvertToQuiz={() => openQuizFromSlide()}
                 />
               )}
               {selectedNode.type === 'quiz' && (
@@ -713,6 +718,36 @@ export const InspectorPanel: React.FC = () => {
                 <CalloutInspector
                   node={selectedNode as CalloutNode}
                   onUpdate={(updates) => updateNode(selectedNode.id, updates)}
+                />
+              )}
+              {selectedNode.type === 'embed' && (
+                <EmbedInspector
+                  node={selectedNode as EmbedNode}
+                  onUpdate={(updates) => updateNode(selectedNode.id, updates)}
+                />
+              )}
+              {selectedNode.type === 'hotspot' && (
+                <HotspotInspector
+                  node={selectedNode as HotspotNode}
+                  onUpdate={(updates) => updateNode(selectedNode.id, updates)}
+                  onTransformRegion={(id, rect) =>
+                    updateNode(
+                      selectedNode.id,
+                      {
+                        regions: (selectedNode as HotspotNode).regions.map((region) =>
+                          region.id === id ? { ...region, ...rect } : region
+                        ),
+                      },
+                      false
+                    )
+                  }
+                  onCommitRegion={(id, rect) =>
+                    updateNode(selectedNode.id, {
+                      regions: (selectedNode as HotspotNode).regions.map((region) =>
+                        region.id === id ? { ...region, ...rect } : region
+                      ),
+                    })
+                  }
                 />
               )}
 

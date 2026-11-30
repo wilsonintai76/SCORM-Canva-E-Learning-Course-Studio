@@ -20,6 +20,9 @@ import { GridSettingsModal } from './components/modals/GridSettingsModal';
 import { MediaManagerModal } from './components/modals/MediaManagerModal';
 import { BranchingFlowModal } from './components/modals/BranchingFlowModal';
 import { PdfHandoutModal } from './components/modals/PdfHandoutModal';
+import { PdfImportModal } from './components/modals/PdfImportModal';
+import { QuizFromSlideModal } from './components/modals/QuizFromSlideModal';
+import { SyllabusBuilderModal } from './components/modals/SyllabusBuilderModal';
 import { GlobalCommandBar } from './components/navigation/GlobalCommandBar';
 import { DesktopMenuBridge } from './components/desktop/DesktopMenuBridge';
 
@@ -53,6 +56,9 @@ export default function App() {
       <MediaManagerModal />
       <BranchingFlowModal />
       <PdfHandoutModal />
+      <PdfImportModal />
+      <QuizFromSlideModal />
+      <SyllabusBuilderModal />
     </div>
   );
 }

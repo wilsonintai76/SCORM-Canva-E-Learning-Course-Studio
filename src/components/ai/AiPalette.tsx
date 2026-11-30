@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useCourseStore } from '../../store/courseStore';
-import { generateCourseWithAi, AiGenerationResult } from '../../services/aiService';
+import {
+  generateCourseWithAi,
+  generateQuizWithAi,
+  AiGenerationResult,
+  AiQuizGenerationResult,
+} from '../../services/aiService';
 import { loadAiSettings, providerInfo } from '../../services/aiSettings';
 import { Sparkles, X, Wand2, HelpCircle, BookOpen, Check, Settings2, TriangleAlert, ArrowLeft } from 'lucide-react';
 import { AiSettingsPanel } from './AiSettingsPanel';
@@ -13,17 +18,53 @@ const SUGGESTED_TOPICS = [
   'Workplace Diversity & Micro-Aggression Awareness',
 ];
 
+const QUIZ_SUGGESTIONS = [
+  'Key Takeaways & Core Concepts',
+  'Scenario-Based Decision Making',
+  'Common Pitfalls & Mistakes',
+  'Compliance & Standard Procedures',
+];
+
 export const AiPalette: React.FC = () => {
-  const { isAiPaletteOpen, setIsAiPaletteOpen, loadCourse, addNode } = useCourseStore();
+  const {
+    isAiPaletteOpen,
+    setIsAiPaletteOpen,
+    aiPaletteTab,
+    loadCourse,
+    addQuizNode,
+    currentPage,
+    activePageIndex,
+  } = useCourseStore();
 
   const [activeTab, setActiveTab] = useState<'course' | 'quiz' | 'settings'>('course');
   const [topic, setTopic] = useState('');
   const [slideCount, setSlideCount] = useState(4);
+  const [quizTopic, setQuizTopic] = useState('');
+  const [quizType, setQuizType] = useState<'single' | 'multiple' | 'true-false'>('single');
+  const [useSlideContext, setUseSlideContext] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [notice, setNotice] = useState<{ kind: 'error' | 'info'; message: string } | null>(null);
 
+  // The palette can be opened straight on the provider/key tab from elsewhere in the app.
+  useEffect(() => {
+    if (isAiPaletteOpen) setActiveTab(aiPaletteTab);
+  }, [isAiPaletteOpen, aiPaletteTab]);
+
   const activeProvider = providerInfo(loadAiSettings().provider);
+
+  const currentSlideTitle = currentPage?.title || `Slide ${activePageIndex + 1}`;
+  const currentSlideText = useMemo(() => {
+    if (!currentPage?.nodes) return '';
+    return currentPage.nodes
+      .map((n) => {
+        if (n.type === 'text') return n.content;
+        if (n.type === 'callout') return `${n.title}: ${n.content}`;
+        return '';
+      })
+      .filter(Boolean)
+      .join('\n');
+  }, [currentPage]);
 
   if (!isAiPaletteOpen) return null;
 
@@ -59,9 +100,42 @@ export const AiPalette: React.FC = () => {
     }
   };
 
-  const handleAddQuizQuestion = () => {
-    addNode('quiz');
-    setIsAiPaletteOpen(false);
+  const handleGenerateQuiz = async () => {
+    const finalTopic = quizTopic.trim() || currentSlideTitle || 'Knowledge Check';
+    setIsGenerating(true);
+    setSuccessMsg('');
+    setNotice(null);
+
+    try {
+      const result: AiQuizGenerationResult = await generateQuizWithAi({
+        topic: finalTopic,
+        slideContext: useSlideContext && currentSlideText ? currentSlideText : undefined,
+        quizType,
+      });
+
+      addQuizNode(result.quiz, { x: 80, y: 60 });
+
+      if (result.usedFallback) {
+        setNotice({
+          kind: 'error',
+          message: result.error
+            ? `Used offline quiz template instead of ${activeProvider.label}: ${result.error}`
+            : 'Used offline quiz template. Configure a provider in AI Settings to generate with a model.',
+        });
+        setSuccessMsg('Offline quiz question inserted into active slide.');
+      } else {
+        setSuccessMsg(`Generated quiz with ${result.providerLabel} and inserted into Slide ${activePageIndex + 1}!`);
+        setTimeout(() => {
+          setIsAiPaletteOpen(false);
+          setSuccessMsg('');
+        }, 1200);
+      }
+    } catch (err) {
+      console.error('Quiz generation failed:', err);
+      setNotice({ kind: 'error', message: 'Quiz generation failed. Check AI Settings and try again.' });
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
@@ -211,16 +285,122 @@ export const AiPalette: React.FC = () => {
             </>
           ) : (
             <div className="space-y-4">
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Generate an interactive SCORM-scored knowledge check question for the current slide with realistic multiple-choice options, correct answers, and instructional feedback for learners.
-              </p>
-              <button
-                onClick={handleAddQuizQuestion}
-                className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md"
-              >
-                <HelpCircle className="w-4 h-4" />
-                <span>Insert Quiz Question into Active Slide</span>
-              </button>
+              {/* Target Slide Banner */}
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs">
+                <div className="flex items-center gap-2 text-slate-300">
+                  <span className="px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-400 font-mono text-[10px] font-bold">
+                    Slide {activePageIndex + 1}
+                  </span>
+                  <span className="font-medium text-slate-200 truncate max-w-70">
+                    {currentSlideTitle}
+                  </span>
+                </div>
+                {currentSlideText && (
+                  <button
+                    type="button"
+                    onClick={() => setQuizTopic(currentSlideTitle)}
+                    className="text-[11px] text-blue-400 hover:text-blue-300 hover:underline cursor-pointer"
+                  >
+                    Use slide title
+                  </button>
+                )}
+              </div>
+
+              {/* Topic / Prompt input */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-2">
+                  What subject or concept should this question test?
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={quizTopic}
+                    onChange={(e) => setQuizTopic(e.target.value)}
+                    placeholder={`e.g. Assessing ${currentSlideTitle}...`}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !isGenerating) handleGenerateQuiz();
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Topic suggestions */}
+              <div>
+                <div className="text-[11px] font-medium text-slate-400 mb-1.5">
+                  Suggested Question Angles:
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {QUIZ_SUGGESTIONS.map((sug) => (
+                    <button
+                      key={sug}
+                      type="button"
+                      onClick={() => setQuizTopic(sug)}
+                      className="px-2.5 py-1 rounded-full border border-slate-800 bg-slate-950 text-slate-300 hover:border-blue-500 hover:text-white text-xs transition-colors cursor-pointer"
+                    >
+                      {sug}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Question Format & Context options */}
+              <div className="space-y-3 pt-2 border-t border-slate-800">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-semibold text-slate-300">Question Format</div>
+                    <div className="text-[11px] text-slate-400">Interaction &amp; scoring model</div>
+                  </div>
+                  <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => setQuizType('single')}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                        quizType === 'single'
+                          ? 'bg-blue-600 text-white'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      Single Choice
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQuizType('multiple')}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                        quizType === 'multiple'
+                          ? 'bg-blue-600 text-white'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      Multiple
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQuizType('true-false')}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                        quizType === 'true-false'
+                          ? 'bg-blue-600 text-white'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      True / False
+                    </button>
+                  </div>
+                </div>
+
+                {/* Slide context checkbox */}
+                {currentSlideText && (
+                  <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300 select-none pt-1">
+                    <input
+                      type="checkbox"
+                      checked={useSlideContext}
+                      onChange={(e) => setUseSlideContext(e.target.checked)}
+                      className="rounded border-slate-700 bg-slate-950 text-blue-600 focus:ring-blue-500"
+                    />
+                    <span>Supply current slide content as instructional context to the AI</span>
+                  </label>
+                )}
+              </div>
             </div>
           )}
 
@@ -246,7 +426,7 @@ export const AiPalette: React.FC = () => {
         </div>
 
         {/* Modal Footer */}
-        {activeTab === 'course' && (
+        {activeTab === 'course' ? (
           <div className="h-16 bg-slate-950 border-t border-slate-800 flex items-center justify-end px-6 gap-3">
             <button
               onClick={() => setIsAiPaletteOpen(false)}
@@ -263,7 +443,24 @@ export const AiPalette: React.FC = () => {
               <span>{isGenerating ? 'Generating Slides...' : 'Generate Course'}</span>
             </button>
           </div>
-        )}
+        ) : activeTab === 'quiz' ? (
+          <div className="h-16 bg-slate-950 border-t border-slate-800 flex items-center justify-end px-6 gap-3">
+            <button
+              onClick={() => setIsAiPaletteOpen(false)}
+              className="px-4 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleGenerateQuiz}
+              disabled={isGenerating}
+              className="px-5 py-2.5 rounded-xl bg-linear-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-2 shadow-md shadow-blue-600/30 transition-all cursor-pointer"
+            >
+              <Wand2 className="w-4 h-4" />
+              <span>{isGenerating ? 'Generating Quiz...' : 'Generate & Insert Quiz'}</span>
+            </button>
+          </div>
+        ) : null}
       </div>
     </div>
   );

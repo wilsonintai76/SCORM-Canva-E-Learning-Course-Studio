@@ -18,6 +18,8 @@ import { ImageNodeRenderer } from './renderers/ImageNodeRenderer';
 import { QuizNodeRenderer } from './renderers/QuizNodeRenderer';
 import { ShapeNodeRenderer } from './renderers/ShapeNodeRenderer';
 import { CalloutNodeRenderer } from './renderers/CalloutNodeRenderer';
+import { EmbedNodeRenderer } from './renderers/EmbedNodeRenderer';
+import { HotspotNodeRenderer } from './renderers/HotspotNodeRenderer';
 import { TimelineDrawer } from '../timeline/TimelineDrawer';
 import { SpeakerNotesDrawer } from './SpeakerNotesDrawer';
 import { SelectionManagerDrawer } from './SelectionManagerDrawer';
@@ -152,6 +154,7 @@ export const CanvasAdapter: React.FC = () => {
     applySlideLayout,
     updateActivePage,
     addCustomAsset,
+    openPdfImporter,
     undo,
     redo,
     pushUndo,
@@ -1345,6 +1348,11 @@ export const CanvasAdapter: React.FC = () => {
     // 5. Check for Native Desktop Image File drops
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0];
+      const isPdf = file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
+      if (isPdf) {
+        openPdfImporter(file);
+        return;
+      }
       if (file && file.type.startsWith('image/')) {
         void (async () => {
           const media = await addMediaBlob(file);
@@ -2950,6 +2958,8 @@ export const CanvasAdapter: React.FC = () => {
               {node.type === 'quiz' && <QuizNodeRenderer node={node} isSelected={isSelected} />}
               {node.type === 'shape' && <ShapeNodeRenderer node={node} />}
               {node.type === 'callout' && <CalloutNodeRenderer node={node} />}
+              {node.type === 'embed' && <EmbedNodeRenderer node={node} isSelected={isSelected} />}
+              {node.type === 'hotspot' && <HotspotNodeRenderer node={node} isSelected={isSelected} />}
 
               {/* Active Selection Dashed Border Highlight Effect */}
               {isSelected && (

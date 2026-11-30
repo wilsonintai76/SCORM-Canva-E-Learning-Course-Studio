@@ -1,4 +1,4 @@
-export type NodeType = 'text' | 'image' | 'quiz' | 'shape' | 'callout';
+export type NodeType = 'text' | 'image' | 'quiz' | 'shape' | 'callout' | 'embed' | 'hotspot';
 
 export type EntryAnimationType =
   | 'none'
@@ -144,7 +144,48 @@ export interface CalloutNode extends BaseNode {
   icon?: string;
 }
 
-export type CanvasNode = TextNode | ImageNode | QuizNode | ShapeNode | CalloutNode;
+export interface EmbedNode extends BaseNode {
+  type: 'embed';
+  /** Absolute http(s) URL of the external activity. */
+  url: string;
+  /** Frame title, used for the accessible name. */
+  title: string;
+  allowFullscreen: boolean;
+  /** iframe sandbox attribute; empty string disables sandboxing. */
+  sandbox?: string;
+}
+
+/**
+ * A clickable region on a hotspot image. Coordinates are relative to the image box (0–1), so the
+ * regions survive resizing the node or the slide.
+ */
+export interface HotspotRegion {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Shown as a tooltip / after answering. */
+  label?: string;
+  isCorrect: boolean;
+  feedback?: string;
+}
+
+export interface HotspotNode extends BaseNode {
+  type: 'hotspot';
+  /** Picture the learner clicks on. */
+  url: string;
+  alt: string;
+  question: string;
+  quizType: 'single' | 'multiple';
+  regions: HotspotRegion[];
+  points: number;
+  showFeedbackImmediately: boolean;
+  themeColor?: string;
+  quizLogic?: QuizLogicConfig;
+}
+
+export type CanvasNode = TextNode | ImageNode | QuizNode | ShapeNode | CalloutNode | EmbedNode | HotspotNode;
 
 export interface PageTransition {
   type: 'none' | 'fade' | 'slide' | 'zoom';

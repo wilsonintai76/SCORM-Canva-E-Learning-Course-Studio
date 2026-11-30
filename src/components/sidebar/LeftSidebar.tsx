@@ -33,6 +33,8 @@ import {
   Bookmark,
   Search,
   X,
+  Frame,
+  MousePointerClick,
 } from 'lucide-react';
 
 export const LeftSidebar: React.FC = () => {
@@ -496,6 +498,34 @@ export const LeftSidebar: React.FC = () => {
                 >
                   <Square className="w-4 h-4 text-slate-300" />
                   <span className="text-xs text-slate-200 font-medium">Card Shape / Badge</span>
+                </div>
+
+                <div
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData('application/scorm-node-type', 'hotspot');
+                    e.dataTransfer.effectAllowed = 'copy';
+                  }}
+                  onClick={() => addNode('hotspot')}
+                  title="Scored hotspot question — click the correct area of an image"
+                  className="p-3 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 hover:border-emerald-500 flex flex-col items-center justify-center gap-1.5 transition-colors cursor-grab active:cursor-grabbing select-none col-span-2"
+                >
+                  <MousePointerClick className="w-4 h-4 text-emerald-300" />
+                  <span className="text-xs text-slate-200 font-medium">Hotspot Question</span>
+                </div>
+
+                <div
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData('application/scorm-node-type', 'embed');
+                    e.dataTransfer.effectAllowed = 'copy';
+                  }}
+                  onClick={() => addNode('embed')}
+                  title="Embed an external interactive activity by URL"
+                  className="p-3 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 hover:border-sky-500 flex flex-col items-center justify-center gap-1.5 transition-colors cursor-grab active:cursor-grabbing select-none col-span-2"
+                >
+                  <Frame className="w-4 h-4 text-sky-300" />
+                  <span className="text-xs text-slate-200 font-medium">Embed Web Activity</span>
                 </div>
               </div>
             </div>

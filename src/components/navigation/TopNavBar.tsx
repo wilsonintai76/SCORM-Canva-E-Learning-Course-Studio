@@ -4,6 +4,7 @@ import { useCourseStore } from '../../store/courseStore';
 import { saveDataUrlWithDialog, saveTextWithDialog } from '../../utils/saveFile';
 import { createBlankCourse } from '../../data/blankCourse';
 import { filterQuickActions, QuickActionItem } from '../../utils/quickActions';
+import { buildQuickActions } from './quickActionCatalog';
 import {
   Undo,
   Redo,
@@ -22,6 +23,8 @@ import {
   Sliders,
   History,
   FilePlus2,
+  FileUp,
+  Wand2,
   ShieldCheck,
   GitBranch,
   FolderDown,
@@ -42,15 +45,10 @@ import {
   Palette,
   RefreshCw,
   Search,
+  Sparkles,
   X,
   CornerDownLeft,
   Settings,
-  Database,
-  Sparkles,
-  Plus,
-  Type,
-  HelpCircle,
-  MessageSquare,
   SlidersHorizontal,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
@@ -98,7 +96,11 @@ export const TopNavBar: React.FC = () => {
     setIsAccessibilityModalOpen,
     setIsVersionHistoryOpen,
     setIsPdfModalOpen,
+    setIsPdfImportOpen,
+    openQuizFromSlide,
+    openSyllabusBuilder,
     setIsAiPaletteOpen,
+    openAiPalette,
     exportProjectJson,
     startNewCourse,
     saveVersion,
@@ -247,276 +249,39 @@ export const TopNavBar: React.FC = () => {
     setIsQuickActionsOpen(false);
   };
 
-  const quickActionsList = useMemo<QuickActionItem[]>(() => {
-    const baseItems: QuickActionItem[] = [
-      // Settings Navigation
-      {
-        id: 'setting_course',
-        category: 'Settings',
-        title: 'Course Settings & Manifest',
-        subtitle: 'Passing score, completion criteria, title & metadata',
-        keywords: ['course', 'manifest', 'settings', 'passing', 'score', 'scorm'],
-        icon: <Settings className="w-3.5 h-3.5 text-blue-400" />,
-        execute: () => setActiveInspectorTab('course'),
-      },
-      {
-        id: 'setting_tokens',
-        category: 'Settings',
-        title: 'Design Tokens Panel',
-        subtitle: 'Global color, typography & spacing tokens',
-        keywords: ['tokens', 'design', 'typography', 'spacing', 'colors'],
-        icon: <Palette className="w-3.5 h-3.5 text-pink-400" />,
-        execute: () => setActiveInspectorTab('tokens'),
-      },
-      {
-        id: 'setting_variables',
-        category: 'Settings',
-        title: 'Global Variables Manager',
-        subtitle: 'Manage dynamic score, learner name & state variables',
-        keywords: ['variables', 'state', 'score', 'user_name', 'dynamic'],
-        icon: <Database className="w-3.5 h-3.5 text-cyan-400" />,
-        execute: () => setActiveInspectorTab('variables'),
-      },
-      {
-        id: 'setting_slide',
-        category: 'Settings',
-        title: 'Slide Properties & Audio',
-        subtitle: 'Slide background, transitions & narration settings',
-        keywords: ['slide', 'transitions', 'audio', 'narration', 'background'],
-        icon: <Sliders className="w-3.5 h-3.5 text-sky-400" />,
-        execute: () => setActiveInspectorTab('slide'),
-      },
-      {
-        id: 'setting_grid',
-        category: 'Settings',
-        title: 'Grid & Snapping Settings',
-        subtitle: 'Configure grid spacing, color & magnetic guides',
-        keywords: ['grid', 'snap', 'spacing', 'color', 'rulers'],
-        icon: <Grid className="w-3.5 h-3.5 text-indigo-400" />,
-        execute: () => setIsGridSettingsModalOpen(true),
-      },
-      {
-        id: 'setting_theme_editor',
-        category: 'Settings',
-        title: 'Global Theme & Brand Editor',
-        subtitle: 'Configure project palette, fonts & course logo',
-        keywords: ['theme', 'brand', 'logo', 'font'],
-        icon: <Palette className="w-3.5 h-3.5 text-purple-400" />,
-        execute: () => setActiveSidebarTab('theme'),
-      },
-      {
-        id: 'setting_theme_dark',
-        category: 'Settings',
-        title: 'Switch Theme: Dark Mode',
-        subtitle: 'Set studio interface to Dark slate mode',
-        keywords: ['dark', 'theme', 'appearance', 'mode'],
-        icon: <Moon className="w-3.5 h-3.5 text-blue-400" />,
-        execute: () => setThemeMode('dark'),
-      },
-      {
-        id: 'setting_theme_light',
-        category: 'Settings',
-        title: 'Switch Theme: Light Mode',
-        subtitle: 'Set studio interface to Light mode',
-        keywords: ['light', 'theme', 'appearance', 'mode'],
-        icon: <Sun className="w-3.5 h-3.5 text-amber-400" />,
-        execute: () => setThemeMode('light'),
-      },
-
-      // Commands & Creation
-      {
-        id: 'cmd_preview',
-        category: 'Commands',
-        title: 'Preview Live SCORM Player',
-        subtitle: 'Test interactive course playback & CMI state',
-        keywords: ['preview', 'play', 'simulate', 'player', 'test'],
-        icon: <Play className="w-3.5 h-3.5 text-sky-400" />,
-        execute: () => setIsPreviewOpen(true),
-      },
-      {
-        id: 'cmd_add_slide',
-        category: 'Commands',
-        title: 'Add New Slide',
-        subtitle: 'Append a new slide to the course filmstrip',
-        keywords: ['new slide', 'add slide', 'page', 'create'],
-        icon: <Plus className="w-3.5 h-3.5 text-blue-400" />,
-        execute: () => addPage(),
-      },
-      {
-        id: 'cmd_add_text',
-        category: 'Commands',
-        title: 'Insert Text Box',
-        subtitle: 'Add a formatted text block to current slide',
-        keywords: ['text', 'heading', 'paragraph', 'insert'],
-        icon: <Type className="w-3.5 h-3.5 text-indigo-400" />,
-        execute: () => addNode('text'),
-      },
-      {
-        id: 'cmd_add_quiz',
-        category: 'Commands',
-        title: 'Insert Interactive Quiz',
-        subtitle: 'Add a SCORM-graded question block',
-        keywords: ['quiz', 'question', 'assessment', 'test'],
-        icon: <HelpCircle className="w-3.5 h-3.5 text-amber-400" />,
-        execute: () => addNode('quiz'),
-      },
-      {
-        id: 'cmd_add_callout',
-        category: 'Commands',
-        title: 'Insert Callout Card',
-        subtitle: 'Add an info, tip, or warning highlight box',
-        keywords: ['callout', 'alert', 'tip', 'note'],
-        icon: <MessageSquare className="w-3.5 h-3.5 text-teal-400" />,
-        execute: () => addNode('callout'),
-      },
-      {
-        id: 'cmd_ai_gen',
-        category: 'Commands',
-        title: 'AI Course Generator',
-        subtitle: 'Generate multi-slide lessons or quizzes',
-        keywords: ['ai', 'generate', 'assistant'],
-        icon: <Sparkles className="w-3.5 h-3.5 text-purple-400" />,
-        execute: () => setIsAiPaletteOpen(true),
-      },
-      {
-        id: 'cmd_toggle_rulers',
-        category: 'Commands',
-        title: `Toggle Canvas Rulers (${showRulers ? 'On' : 'Off'})`,
-        subtitle: 'Show or hide pixel rulers on workspace edges',
-        keywords: ['rulers', 'view', 'measure'],
-        icon: <Ruler className="w-3.5 h-3.5 text-sky-400" />,
-        execute: () => setShowRulers(!showRulers),
-      },
-      {
-        id: 'cmd_toggle_guides',
-        category: 'Commands',
-        title: `Toggle Smart Guides (${showGuides ? 'On' : 'Off'})`,
-        subtitle: 'Enable or disable alignment snap guides',
-        keywords: ['guides', 'snap', 'align'],
-        icon: <Crosshair className="w-3.5 h-3.5 text-indigo-400" />,
-        execute: () => setShowGuides(!showGuides),
-      },
-      {
-        id: 'cmd_reset_view',
-        category: 'Commands',
-        title: 'Reset Canvas View (100%)',
-        subtitle: 'Reset canvas zoom & center pan position',
-        keywords: ['zoom', 'fit', 'reset', '100%'],
-        icon: <RotateCcw className="w-3.5 h-3.5 text-slate-300" />,
-        execute: () => resetView(),
-      },
-
-      // Studio Tools & Audits
-      {
-        id: 'tool_wcag',
-        category: 'Tools',
-        title: 'WCAG 2.1 Accessibility Audit',
-        subtitle: 'Scan contrast ratios, readability & alt text',
-        keywords: ['accessibility', 'wcag', 'contrast', 'audit'],
-        icon: <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />,
-        execute: () => setIsAccessibilityModalOpen(true),
-      },
-      {
-        id: 'tool_branching',
-        category: 'Tools',
-        title: 'Branching Flow Map',
-        subtitle: 'Inspect & configure non-linear slide paths',
-        keywords: ['branching', 'flow', 'map', 'navigation'],
-        icon: <GitBranch className="w-3.5 h-3.5 text-sky-400" />,
-        execute: () => setIsBranchingFlowOpen(true),
-      },
-      {
-        id: 'tool_media',
-        category: 'Tools',
-        title: 'Media Manager',
-        subtitle: 'Audit, inspect & bulk replace course assets',
-        keywords: ['media', 'images', 'assets', 'manager'],
-        icon: <Layers className="w-3.5 h-3.5 text-purple-400" />,
-        execute: () => setIsMediaManagerOpen(true),
-      },
-      {
-        id: 'tool_versions',
-        category: 'Tools',
-        title: 'Version History & Snapshots',
-        subtitle: 'Create or restore project revision points',
-        keywords: ['version', 'history', 'snapshot', 'restore'],
-        icon: <History className="w-3.5 h-3.5 text-amber-400" />,
-        execute: () => setIsVersionHistoryOpen(true),
-      },
-      {
-        id: 'tool_lms',
-        category: 'Tools',
-        title: 'LMS SCORM Debugger',
-        subtitle: 'Inspect CMI telemetry & completion logs',
-        keywords: ['lms', 'debugger', 'scorm', 'cmi', 'logs'],
-        icon: <Terminal className="w-3.5 h-3.5 text-emerald-400" />,
-        execute: () => setIsDebuggerOpen(true),
-      },
-      {
-        id: 'tool_shortcuts',
-        category: 'Tools',
-        title: 'Keyboard Shortcuts Guide',
-        subtitle: 'View all editor hotkeys',
-        keywords: ['shortcuts', 'hotkeys', 'keyboard', 'help'],
-        shortcut: '?',
-        icon: <Keyboard className="w-3.5 h-3.5 text-sky-400" />,
-        execute: () => setIsShortcutsModalOpen(true),
-      },
-
-      // Export Actions
-      {
-        id: 'export_zip',
-        category: 'Export',
-        title: 'Export SCORM Package (.zip)',
-        subtitle: 'Build LMS-ready SCORM 1.2 / 2004 zip archive',
-        keywords: ['export', 'scorm', 'zip', 'publish', 'lms'],
-        icon: <Download className="w-3.5 h-3.5 text-blue-400" />,
-        execute: () => setIsExportModalOpen(true),
-      },
-      {
-        id: 'export_pdf',
-        category: 'Export',
-        title: 'Export PDF Handout',
-        subtitle: 'Generate printable course lesson handout',
-        keywords: ['pdf', 'handout', 'print', 'export'],
-        icon: <FileText className="w-3.5 h-3.5 text-rose-400" />,
-        execute: () => setIsPdfModalOpen(true),
-      },
-      {
-        id: 'export_png',
-        category: 'Export',
-        title: 'Download Slide PNG Image',
-        subtitle: 'Save current slide canvas as high-res PNG',
-        keywords: ['png', 'image', 'screenshot', 'export'],
-        icon: <FileImage className="w-3.5 h-3.5 text-emerald-400" />,
-        execute: () => handleDownloadImage(),
-      },
-      {
-        id: 'export_json',
-        category: 'Export',
-        title: 'Download Project JSON Backup',
-        subtitle: 'Export raw course manifest & slide data',
-        keywords: ['json', 'backup', 'download', 'export'],
-        icon: <FolderDown className="w-3.5 h-3.5 text-amber-400" />,
-        execute: () => handleDownloadProject(),
-      },
-    ];
-
-    // Add slide navigation entries
-    course.pages.forEach((page, idx) => {
-      baseItems.push({
-        id: `nav_slide_${page.id}`,
-        category: 'Navigation',
-        title: `Go to Slide #${idx + 1}: ${page.title || 'Untitled Slide'}`,
-        subtitle: `${page.nodes.length} element${page.nodes.length === 1 ? '' : 's'}`,
-        keywords: ['slide', 'page', 'navigate', `slide ${idx + 1}`, page.title || ''],
-        icon: <FileText className="w-3.5 h-3.5 text-slate-400" />,
-        execute: () => setActivePage(idx),
-      });
-    });
-
-    return baseItems;
-  }, [
+  const quickActionsList = useMemo<QuickActionItem[]>(
+    () =>
+      buildQuickActions({
+      course,
+      showRulers,
+      showGuides,
+      setActiveInspectorTab,
+      setActiveSidebarTab,
+      setActivePage,
+      setIsGridSettingsModalOpen,
+      setThemeMode,
+      setIsPreviewOpen,
+      addPage,
+      addNode,
+      openAiPalette,
+      setShowRulers,
+      setShowGuides,
+      resetView,
+      setIsAccessibilityModalOpen,
+      setIsBranchingFlowOpen,
+      setIsMediaManagerOpen,
+      setIsVersionHistoryOpen,
+      setIsDebuggerOpen,
+      setIsShortcutsModalOpen,
+      openQuizFromSlide,
+      openSyllabusBuilder,
+      setIsPdfImportOpen,
+      setIsExportModalOpen,
+      setIsPdfModalOpen,
+      onDownloadImage: handleDownloadImage,
+      onDownloadProject: handleDownloadProject,
+      }),
+  [
     course.pages,
     showRulers,
     showGuides,
@@ -1136,6 +901,36 @@ export const TopNavBar: React.FC = () => {
               <button
                 role="menuitem"
                 onClick={() => {
+                  openSyllabusBuilder();
+                  closeAllMenus();
+                }}
+                className="w-full px-3 py-1.5 flex items-center gap-2.5 hover:bg-slate-800/90 hover:text-white text-left transition-colors cursor-pointer text-slate-200"
+              >
+                <Wand2 className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                <div className="truncate">
+                  <div className="text-xs font-medium leading-snug">Build from Syllabus</div>
+                  <div className="text-[10px] text-slate-400">Outline → slides, module by module</div>
+                </div>
+              </button>
+
+              <button
+                role="menuitem"
+                onClick={() => {
+                  setIsPdfImportOpen(true);
+                  closeAllMenus();
+                }}
+                className="w-full px-3 py-1.5 flex items-center gap-2.5 hover:bg-slate-800/90 hover:text-white text-left transition-colors cursor-pointer text-slate-200"
+              >
+                <FileUp className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                <div className="truncate">
+                  <div className="text-xs font-medium leading-snug">Import PDF as Slides</div>
+                  <div className="text-[10px] text-slate-400">One slide image per PDF page</div>
+                </div>
+              </button>
+
+              <button
+                role="menuitem"
+                onClick={() => {
                   saveVersion();
                   setIsVersionHistoryOpen(true);
                   closeAllMenus();
@@ -1385,6 +1180,17 @@ export const TopNavBar: React.FC = () => {
             </div>
           )}
         </div>
+
+        {/* AI palette: course generation, quiz drafting and the BYOK provider settings */}
+        <button
+          onClick={() => openAiPalette('course')}
+          title="AI Studio — generate with your own API key or a local model"
+          aria-label="AI Studio"
+          className="h-8 px-2.5 rounded-lg border border-slate-700/70 text-xs font-medium flex items-center gap-1.5 text-slate-300 hover:bg-slate-800/60 hover:border-slate-600 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+        >
+          <Sparkles className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+          <span className="hidden xl:inline">AI</span>
+        </button>
 
         {/* Visible Primary Export (.zip) CTA Button */}
         <button

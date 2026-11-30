@@ -21,3 +21,6 @@ coverage/
 .env.*
 !.env.example
 *ai-keys.json
+
+# local reference material (third-party curriculum PDFs)
+sample/

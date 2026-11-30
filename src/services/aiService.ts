@@ -7,19 +7,22 @@ import {
 } from './aiSettings';
 import { loadApiKey } from './aiKeyStore';
 import { requestGeneratedJson } from './aiProviders';
+import { generateAlgorithmicCourse } from './aiOfflineCourse';
+
+export interface GeneratedCourseSlide {
+  title: string;
+  headline: string;
+  body: string;
+  calloutTitle?: string;
+  calloutContent?: string;
+  quizQuestion?: string;
+  quizOptions?: { text: string; isCorrect: boolean; feedback: string }[];
+}
 
 export interface GeneratedCourseData {
   title: string;
   description: string;
-  slides: {
-    title: string;
-    headline: string;
-    body: string;
-    calloutTitle?: string;
-    calloutContent?: string;
-    quizQuestion?: string;
-    quizOptions?: { text: string; isCorrect: boolean; feedback: string }[];
-  }[];
+  slides: GeneratedCourseSlide[];
 }
 
 export interface AiGenerationResult {
@@ -27,6 +30,31 @@ export interface AiGenerationResult {
   providerLabel: string;
   usedFallback: boolean;
   error?: string;
+}
+
+export interface GeneratedQuizData {
+  question: string;
+  quizType?: 'single' | 'multiple' | 'true-false';
+  explanation?: string;
+  points?: number;
+  options: {
+    text: string;
+    isCorrect: boolean;
+    feedback?: string;
+  }[];
+}
+
+export interface AiQuizGenerationResult {
+  quiz: Partial<QuizNode>;
+  providerLabel: string;
+  usedFallback: boolean;
+  error?: string;
+}
+
+export interface GenerateQuizOptions {
+  topic?: string;
+  slideContext?: string;
+  quizType?: 'single' | 'multiple' | 'true-false';
 }
 
 function buildPrompt(topic: string, slideCount: number): string {
@@ -57,7 +85,7 @@ Output purely valid JSON conforming to this schema:
 }`;
 }
 
-function asGeneratedCourse(value: unknown): GeneratedCourseData | null {
+export function asGeneratedCourse(value: unknown): GeneratedCourseData | null {
   if (!value || typeof value !== 'object') return null;
   const candidate = value as Partial<GeneratedCourseData>;
   if (!Array.isArray(candidate.slides) || candidate.slides.length === 0) return null;
@@ -113,6 +141,285 @@ export async function generateCourseWithAi(
   }
 }
 
+export function buildQuizPrompt(options: GenerateQuizOptions): string {
+  const qType = options.quizType || 'single';
+  let typeConstraint = '';
+  if (qType === 'true-false') {
+    typeConstraint = 'Must be a True/False question with exactly two options: "True" and "False". Exactly one option must have isCorrect: true.';
+  } else if (qType === 'multiple') {
+    typeConstraint = 'Must be a multiple-response question with 4 options total, where 2 or more options have isCorrect: true.';
+  } else {
+    typeConstraint = 'Must be a single-choice question with 3 to 4 options, where exactly one option has isCorrect: true.';
+  }
+
+  const topicText = options.topic?.trim() || 'Core Knowledge Check';
+  const contextSnippet = options.slideContext?.trim()
+    ? `\nActive Lesson Slide Content:\n"""\n${options.slideContext.trim().slice(0, 1500)}\n"""\n`
+    : '';
+
+  return `You are an expert instructional designer building an interactive SCORM 1.2 assessment question.
+Topic/Objective: "${topicText}"
+${contextSnippet}
+Question Type: ${qType} choice. ${typeConstraint}
+Make the question practical, clear, and pedagogically sound. Each option must have instructive feedback explaining why it is correct or incorrect.
+
+Output purely valid JSON conforming to this schema:
+{
+  "question": "Scenario or knowledge evaluation question prompt",
+  "quizType": "${qType}",
+  "explanation": "Concise key takeaway explanation for learners",
+  "points": 25,
+  "options": [
+    {
+      "text": "Option text",
+      "isCorrect": true,
+      "feedback": "Why this option is correct"
+    },
+    {
+      "text": "Distractor option text",
+      "isCorrect": false,
+      "feedback": "Why this distractor is incorrect"
+    }
+  ]
+}`;
+}
+
+export function asGeneratedQuiz(value: unknown): GeneratedQuizData | null {
+  if (!value || typeof value !== 'object') return null;
+  let candidate = value as Record<string, any>;
+  if (candidate.quiz && typeof candidate.quiz === 'object') {
+    candidate = candidate.quiz;
+  } else if (candidate.questionData && typeof candidate.questionData === 'object') {
+    candidate = candidate.questionData;
+  }
+
+  if (typeof candidate.question !== 'string' || !candidate.question.trim()) return null;
+  if (!Array.isArray(candidate.options) || candidate.options.length < 2) return null;
+
+  const validOptions = candidate.options
+    .filter((opt: any) => opt && typeof opt === 'object' && typeof opt.text === 'string' && opt.text.trim())
+    .map((opt: any) => ({
+      text: String(opt.text).trim(),
+      isCorrect: Boolean(opt.isCorrect),
+      feedback: typeof opt.feedback === 'string' && opt.feedback.trim() ? opt.feedback.trim() : '',
+    }));
+
+  if (validOptions.length < 2) return null;
+
+  const hasCorrect = validOptions.some((o) => o.isCorrect);
+  if (!hasCorrect) {
+    validOptions[0].isCorrect = true;
+  }
+
+  const validQuizTypes: ('single' | 'multiple' | 'true-false')[] = ['single', 'multiple', 'true-false'];
+  let quizType: 'single' | 'multiple' | 'true-false' = 'single';
+  if (validQuizTypes.includes(candidate.quizType)) {
+    quizType = candidate.quizType;
+  }
+
+  return {
+    question: candidate.question.trim(),
+    quizType,
+    options: validOptions,
+    explanation: typeof candidate.explanation === 'string' ? candidate.explanation.trim() : undefined,
+    points: typeof candidate.points === 'number' && candidate.points > 0 ? candidate.points : 25,
+  };
+}
+
+export function generateAlgorithmicQuiz(options: GenerateQuizOptions): Partial<QuizNode> {
+  const cleanTopic = options.topic?.trim() || 'Core Knowledge Check';
+  const quizType = options.quizType || 'single';
+
+  if (quizType === 'true-false') {
+    return {
+      type: 'quiz',
+      quizType: 'true-false',
+      x: 80,
+      y: 60,
+      width: 800,
+      height: 400,
+      question: `True or False: In ${cleanTopic}, following verified standard procedures reduces risk and improves operational reliability.`,
+      options: [
+        {
+          id: 'opt_' + Math.random().toString(36).substring(2, 7),
+          text: 'True',
+          isCorrect: true,
+          feedback: `Correct! Documented protocols and continuous verification in ${cleanTopic} directly mitigate risks and enhance quality.`,
+        },
+        {
+          id: 'opt_' + Math.random().toString(36).substring(2, 7),
+          text: 'False',
+          isCorrect: false,
+          feedback: 'Incorrect. Empirical evidence demonstrates that verified standardization significantly reduces failure rates.',
+        },
+      ],
+      points: 25,
+      showFeedbackImmediately: true,
+      explanation: `Verification and standard protocols form the cornerstone of success in ${cleanTopic}.`,
+      quizLogic: {
+        onPass: 'next_slide',
+        onFail: 'retry',
+        correctFeedback: 'Great job! You identified the correct principle.',
+        incorrectFeedback: 'Review the key takeaways and try again.',
+      },
+    };
+  }
+
+  if (quizType === 'multiple') {
+    return {
+      type: 'quiz',
+      quizType: 'multiple',
+      x: 80,
+      y: 60,
+      width: 800,
+      height: 420,
+      question: `Which of the following are recommended best practices when applying principles of ${cleanTopic}? (Select all that apply)`,
+      options: [
+        {
+          id: 'opt_' + Math.random().toString(36).substring(2, 7),
+          text: 'Establish baseline metrics and evaluate performance indicators systematically.',
+          isCorrect: true,
+          feedback: 'Correct! Systematic measurement is essential for identifying bottlenecks and tracking improvements.',
+        },
+        {
+          id: 'opt_' + Math.random().toString(36).substring(2, 7),
+          text: 'Maintain clear documentation and follow verified standard operating procedures.',
+          isCorrect: true,
+          feedback: 'Correct! Standardized operating procedures ensure consistency and reliability.',
+        },
+        {
+          id: 'opt_' + Math.random().toString(36).substring(2, 7),
+          text: 'Bypass formal validation steps when under pressure to speed up delivery.',
+          isCorrect: false,
+          feedback: 'Incorrect. Skipping validation introduces severe defects and risk.',
+        },
+        {
+          id: 'opt_' + Math.random().toString(36).substring(2, 7),
+          text: 'Assume team alignment without conducting structured reviews or communications.',
+          isCorrect: false,
+          feedback: 'Incorrect. Unverified assumptions lead to misalignment and rework.',
+        },
+      ],
+      points: 25,
+      showFeedbackImmediately: true,
+      explanation: `Effective execution in ${cleanTopic} requires both measurement and standardization.`,
+      quizLogic: {
+        onPass: 'next_slide',
+        onFail: 'retry',
+        correctFeedback: 'Excellent! You selected all correct practices.',
+        incorrectFeedback: 'One or more choices were incorrect. Review the concepts and retry.',
+      },
+    };
+  }
+
+  return {
+    type: 'quiz',
+    quizType: 'single',
+    x: 80,
+    y: 60,
+    width: 800,
+    height: 400,
+    question: `When implementing best practices for ${cleanTopic}, what is the recommended primary approach to ensure success?`,
+    options: [
+      {
+        id: 'opt_' + Math.random().toString(36).substring(2, 7),
+        text: 'Follow verified standard operating procedures and measure performance iteratively.',
+        isCorrect: true,
+        feedback: `Correct! Systematic execution and feedback loops guarantee consistent outcomes in ${cleanTopic}.`,
+      },
+      {
+        id: 'opt_' + Math.random().toString(36).substring(2, 7),
+        text: 'Rely solely on ad-hoc methods and avoid documenting repeatable steps.',
+        isCorrect: false,
+        feedback: 'Incorrect. Ad-hoc workflows create variance and prevent scalable quality.',
+      },
+      {
+        id: 'opt_' + Math.random().toString(36).substring(2, 7),
+        text: 'Ignore historical performance data and omit continuous quality checks.',
+        isCorrect: false,
+        feedback: 'Incorrect. Without metrics and quality checks, regressions go unnoticed.',
+      },
+    ],
+    points: 25,
+    showFeedbackImmediately: true,
+    explanation: `Demonstrating understanding of structured methodologies in ${cleanTopic}.`,
+    quizLogic: {
+      onPass: 'next_slide',
+      onFail: 'retry',
+      correctFeedback: 'Great job! You answered correctly.',
+      incorrectFeedback: 'Review the guidance and try again.',
+    },
+  };
+}
+
+/** Generates an interactive quiz question with the configured AI provider, falling back to offline template. */
+export async function generateQuizWithAi(
+  options: GenerateQuizOptions,
+  settingsOverride?: AiSettings
+): Promise<AiQuizGenerationResult> {
+  const settings = settingsOverride ?? loadAiSettings();
+  const info = providerInfo(settings.provider);
+  const apiKey = await loadApiKey(settings.provider);
+
+  const validation = validateAiSettings(settings, apiKey);
+  if (!validation.ok) {
+    return {
+      quiz: generateAlgorithmicQuiz(options),
+      providerLabel: 'Offline template',
+      usedFallback: true,
+      error: validation.error,
+    };
+  }
+
+  try {
+    const prompt = buildQuizPrompt(options);
+    const generated = await requestGeneratedJson(settings, apiKey, prompt);
+    const data = asGeneratedQuiz(generated);
+    if (!data) throw new Error('The AI response did not contain a valid quiz question schema.');
+
+    const qType = data.quizType || options.quizType || 'single';
+    const quizNode: Partial<QuizNode> = {
+      type: 'quiz',
+      quizType: qType,
+      x: 80,
+      y: 60,
+      width: 800,
+      height: qType === 'multiple' ? 420 : 400,
+      question: data.question,
+      options: data.options.map((opt) => ({
+        id: 'opt_' + Math.random().toString(36).substring(2, 7),
+        text: opt.text,
+        isCorrect: opt.isCorrect,
+        feedback: opt.feedback || (opt.isCorrect ? 'Correct! Well done.' : 'Incorrect. Review the lesson material.'),
+      })),
+      explanation: data.explanation || `Assessment on ${options.topic || 'the topic'}.`,
+      points: data.points ?? 25,
+      showFeedbackImmediately: true,
+      quizLogic: {
+        onPass: 'next_slide',
+        onFail: 'retry',
+        correctFeedback: 'Great job! You answered correctly.',
+        incorrectFeedback: 'Review the guidance and try again.',
+      },
+    };
+
+    return {
+      quiz: quizNode,
+      providerLabel: info.label,
+      usedFallback: false,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown AI error';
+    console.warn(`[AI] ${info.label} quiz generation failed, using offline template:`, message);
+    return {
+      quiz: generateAlgorithmicQuiz(options),
+      providerLabel: 'Offline template',
+      usedFallback: true,
+      error: message,
+    };
+  }
+}
+
 export interface AiConnectionCheck {
   ok: boolean;
   message: string;
@@ -152,46 +459,48 @@ export async function testAiConnection(settings: AiSettings, apiKey: string): Pr
 }
 
 
-function buildManifestFromAiData(data: GeneratedCourseData, topic: string): CourseManifest {
-  const pages: Page[] = data.slides.map((s, idx) => {
-    const isQuizSlide = Boolean(s.quizQuestion && s.quizOptions && s.quizOptions.length > 0);
-    const isDark = idx === 0 || idx === data.slides.length - 1;
+/** Builds one styled slide page from generated data, shared by course and syllabus builders. */
+export function buildSlidePage(
+  s: GeneratedCourseSlide,
+  options: { index?: number; total?: number; dark?: boolean } = {}
+): Page {
+  const index = options.index ?? 0;
+  const isQuizSlide = Boolean(s.quizQuestion && s.quizOptions && s.quizOptions.length > 0);
+  const isDark = options.dark ?? index === 0;
 
-    const page: Page = {
-      id: 'ai_page_' + Math.random().toString(36).substring(2, 9),
-      title: s.title || `Module ${idx + 1}`,
-      width: 960,
-      height: 540,
-      background: {
-        type: isDark ? 'gradient' : 'color',
-        value: isDark
-          ? 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)'
-          : '#f8fafc',
-      },
-      nodes: [],
-    };
+  const page: Page = {
+    id: 'ai_page_' + Math.random().toString(36).substring(2, 9),
+    title: s.title || `Module ${index + 1}`,
+    width: 960,
+    height: 540,
+    background: {
+      type: isDark ? 'gradient' : 'color',
+      value: isDark ? 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)' : '#f8fafc',
+    },
+    nodes: [],
+  };
 
-    if (isQuizSlide && s.quizQuestion && s.quizOptions) {
-      page.nodes.push({
-        id: 'ai_quiz_' + Math.random().toString(36).substring(2, 8),
-        type: 'quiz',
-        x: 80,
-        y: 60,
-        width: 800,
-        height: 420,
-        quizType: 'single',
-        question: s.quizQuestion,
-        options: s.quizOptions.map((o) => ({
-          id: 'opt_' + Math.random().toString(36).substring(2, 7),
-          text: o.text,
-          isCorrect: Boolean(o.isCorrect),
-          feedback: o.feedback || (o.isCorrect ? 'Correct!' : 'Incorrect.'),
-        })),
-        points: 50,
-        showFeedbackImmediately: true,
-        zIndex: 2,
-      });
-    } else {
+  if (isQuizSlide && s.quizQuestion && s.quizOptions) {
+    page.nodes.push({
+      id: 'ai_quiz_' + Math.random().toString(36).substring(2, 8),
+      type: 'quiz',
+      x: 80,
+      y: 60,
+      width: 800,
+      height: 420,
+      quizType: 'single',
+      question: s.quizQuestion,
+      options: s.quizOptions.map((o) => ({
+        id: 'opt_' + Math.random().toString(36).substring(2, 7),
+        text: o.text,
+        isCorrect: Boolean(o.isCorrect),
+        feedback: o.feedback || (o.isCorrect ? 'Correct!' : 'Incorrect.'),
+      })),
+      points: 50,
+      showFeedbackImmediately: true,
+      zIndex: 2,
+    });
+  } else {
       // Regular content slide
       page.nodes.push(
         {
@@ -250,10 +559,15 @@ function buildManifestFromAiData(data: GeneratedCourseData, topic: string): Cour
           zIndex: 2,
         }
       );
-    }
+  }
 
-    return page;
-  });
+  return page;
+}
+
+function buildManifestFromAiData(data: GeneratedCourseData, topic: string): CourseManifest {
+  const pages: Page[] = data.slides.map((slide, index) =>
+    buildSlidePage(slide, { index, dark: index === 0 || index === data.slides.length - 1 })
+  );
 
   return {
     id: 'AI_COURSE_' + Math.random().toString(36).substring(2, 8).toUpperCase(),
@@ -263,234 +577,6 @@ function buildManifestFromAiData(data: GeneratedCourseData, topic: string): Cour
     author: 'AI Course Studio',
     passingScore: 80,
     estimatedMinutes: pages.length * 2,
-    completionCriteria: 'all_pages_and_quiz',
-    canvasWidth: 960,
-    canvasHeight: 540,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    pages,
-  };
-}
-
-function generateAlgorithmicCourse(topic: string, count: number): CourseManifest {
-  const cleanTopic = topic.trim() || 'Professional Skills Mastery';
-  const pages: Page[] = [];
-
-  // Slide 1: Introduction
-  pages.push({
-    id: 'p_ai_1',
-    title: `${cleanTopic}: Introduction`,
-    width: 960,
-    height: 540,
-    background: {
-      type: 'gradient',
-      value: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)',
-    },
-    nodes: [
-      {
-        id: 't_badge',
-        type: 'shape',
-        shapeType: 'rounded-rect',
-        x: 60,
-        y: 60,
-        width: 140,
-        height: 30,
-        fill: '#3b82f6',
-        borderRadius: 15,
-        opacity: 1,
-        zIndex: 1,
-      },
-      {
-        id: 't_badgetxt',
-        type: 'text',
-        x: 60,
-        y: 64,
-        width: 140,
-        height: 22,
-        content: 'ESSENTIALS',
-        fontSize: 12,
-        fontWeight: 'bold',
-        color: '#ffffff',
-        textAlign: 'center',
-        zIndex: 2,
-      },
-      {
-        id: 't_head',
-        type: 'text',
-        x: 60,
-        y: 110,
-        width: 520,
-        height: 110,
-        content: `Mastering ${cleanTopic}`,
-        fontSize: 36,
-        fontWeight: 'bold',
-        color: '#ffffff',
-        textAlign: 'left',
-        zIndex: 2,
-      },
-      {
-        id: 't_desc',
-        type: 'text',
-        x: 60,
-        y: 235,
-        width: 480,
-        height: 90,
-        content: `This structured SCORM module equips professionals with foundational principles, operational frameworks, and actionable execution strategies in ${cleanTopic}.`,
-        fontSize: 16,
-        fontWeight: 'normal',
-        color: '#94a3b8',
-        textAlign: 'left',
-        zIndex: 2,
-      },
-      {
-        id: 'c_obj',
-        type: 'callout',
-        x: 60,
-        y: 345,
-        width: 480,
-        height: 110,
-        variant: 'tip',
-        title: 'Learning Objective',
-        content: 'Review the key concepts and pass the knowledge evaluation to receive LMS completion credit.',
-        zIndex: 2,
-      },
-      {
-        id: 'img_hero',
-        type: 'image',
-        x: 570,
-        y: 70,
-        width: 330,
-        height: 390,
-        url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=700&q=80',
-        alt: 'Course Overview',
-        objectFit: 'cover',
-        borderRadius: 16,
-        opacity: 0.95,
-        shadow: true,
-        zIndex: 2,
-      },
-    ],
-  });
-
-  // Slide 2: Core Frameworks
-  pages.push({
-    id: 'p_ai_2',
-    title: 'Core Principles & Framework',
-    width: 960,
-    height: 540,
-    background: {
-      type: 'color',
-      value: '#f8fafc',
-    },
-    nodes: [
-      {
-        id: 't_c2_head',
-        type: 'text',
-        x: 60,
-        y: 50,
-        width: 840,
-        height: 45,
-        content: `Fundamental Pillars of ${cleanTopic}`,
-        fontSize: 28,
-        fontWeight: 'bold',
-        color: '#0f172a',
-        textAlign: 'left',
-        zIndex: 2,
-      },
-      {
-        id: 'call_p1',
-        type: 'callout',
-        x: 60,
-        y: 130,
-        width: 260,
-        height: 330,
-        variant: 'info',
-        title: 'Pillar 1: Analysis',
-        content: 'Systematically assess current operating benchmarks, baseline metrics, and risk factors before implementing changes.',
-        zIndex: 2,
-      },
-      {
-        id: 'call_p2',
-        type: 'callout',
-        x: 350,
-        y: 130,
-        width: 260,
-        height: 330,
-        variant: 'tip',
-        title: 'Pillar 2: Implementation',
-        content: 'Deploy modular, repeatable procedures. Emphasize continuous quality checks and proactive communication.',
-        zIndex: 2,
-      },
-      {
-        id: 'call_p3',
-        type: 'callout',
-        x: 640,
-        y: 130,
-        width: 260,
-        height: 330,
-        variant: 'warning',
-        title: 'Pillar 3: Governance',
-        content: 'Document standards clearly, establish audits, and track performance indicators against organizational objectives.',
-        zIndex: 2,
-      },
-    ],
-  });
-
-  // Slide 3: Knowledge Evaluation Quiz
-  pages.push({
-    id: 'p_ai_3',
-    title: 'Knowledge Evaluation Quiz',
-    width: 960,
-    height: 540,
-    background: {
-      type: 'color',
-      value: '#f1f5f9',
-    },
-    nodes: [
-      {
-        id: 'q_eval',
-        type: 'quiz',
-        x: 80,
-        y: 50,
-        width: 800,
-        height: 440,
-        quizType: 'single',
-        question: `When executing high-reliability practices in ${cleanTopic}, what is the recommended primary approach?`,
-        options: [
-          {
-            id: 'opt_1',
-            text: 'Rely solely on informal memory and avoid documenting procedures.',
-            isCorrect: false,
-            feedback: 'Incorrect. Unstandardized processes lead to variance and elevated risk.',
-          },
-          {
-            id: 'opt_2',
-            text: 'Establish verified standard operating procedures and measure outcomes systematically.',
-            isCorrect: true,
-            feedback: 'Correct! Systematic standardization and continuous measurement ensure reliable outcomes.',
-          },
-          {
-            id: 'opt_3',
-            text: 'Skip initial baseline analysis to expedite final deliverables.',
-            isCorrect: false,
-            feedback: 'Incorrect. Skipping analysis blinds teams to fundamental failure modes.',
-          },
-        ],
-        points: 100,
-        showFeedbackImmediately: true,
-        zIndex: 2,
-      },
-    ],
-  });
-
-  return {
-    id: 'AI_COURSE_' + Math.random().toString(36).substring(2, 8).toUpperCase(),
-    title: `${cleanTopic} Comprehensive Guide`,
-    description: `Instructional e-learning course on ${cleanTopic} with interactive evaluation`,
-    version: '1.0.0',
-    author: 'AI Course Studio',
-    passingScore: 80,
-    estimatedMinutes: 8,
     completionCriteria: 'all_pages_and_quiz',
     canvasWidth: 960,
     canvasHeight: 540,

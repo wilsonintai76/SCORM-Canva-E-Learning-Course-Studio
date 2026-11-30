@@ -23,3 +23,82 @@ test('course JSON is safely embedded', () => {
   assert.ok(html.includes('id="course-manifest"'));
   assert.ok(!html.includes('</script></script>'));
 });
+
+test('the player reports completion through the shared criteria resolver', () => {
+  assert.ok(html.includes('function resolveLessonStatus'), 'resolver missing from the player');
+  assert.match(html, /criteria:\s*completionCriteria/);
+  assert.match(html, /hasQuizzes:\s*courseHasQuizzes/);
+  assert.ok(html.includes('visitedPages'), 'page visits are not tracked');
+  assert.ok(html.includes('"cmi.core.lesson_status"'));
+});
+
+test('embedded activities are rendered through a sanitised iframe', () => {  const manifest = {
+    ...CYBERSECURITY_COURSE,
+    pages: [
+      {
+        ...CYBERSECURITY_COURSE.pages[0],
+        nodes: [
+          {
+            id: 'embed_1',
+            type: 'embed' as const,
+            x: 60,
+            y: 60,
+            width: 640,
+            height: 360,
+            zIndex: 1,
+            url: 'https://app.example.com/lab',
+            title: 'Simulator',
+            allowFullscreen: true,
+            sandbox: 'allow-scripts allow-same-origin',
+          },
+        ],
+      },
+    ],
+  };
+  const withEmbed = generateStandalonePlayerHtml(manifest);
+
+  assert.ok(withEmbed.includes('function sanitizeEmbedUrl'), 'URL guard missing from the player');
+  assert.ok(withEmbed.includes('createElement("iframe")'));
+  assert.ok(withEmbed.includes('app.example.com/lab'));
+  assert.ok(withEmbed.includes('setAttribute("sandbox"'));
+  assert.doesNotThrow(() => new Function(withEmbed.match(/<script>([\s\S]*?)<\/script>/)![1]));
+});
+
+test('hotspot questions render regions and feed the shared scorer', () => {
+  const manifest = {
+    ...CYBERSECURITY_COURSE,
+    pages: [
+      {
+        ...CYBERSECURITY_COURSE.pages[0],
+        nodes: [
+          {
+            id: 'hotspot_1',
+            type: 'hotspot' as const,
+            x: 60,
+            y: 60,
+            width: 560,
+            height: 340,
+            zIndex: 1,
+            url: 'https://images.example.com/bench.jpg',
+            alt: 'Workbench',
+            question: 'Click the micrometer.',
+            quizType: 'single' as const,
+            points: 15,
+            showFeedbackImmediately: true,
+            regions: [
+              { id: 'r1', x: 0.1, y: 0.1, width: 0.2, height: 0.2, isCorrect: true, label: 'Micrometer' },
+              { id: 'r2', x: 0.5, y: 0.5, width: 0.2, height: 0.2, isCorrect: false, label: 'Rule' },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const withHotspot = generateStandalonePlayerHtml(manifest);
+  const script = withHotspot.match(/<script>([\s\S]*?)<\/script>/)![1];
+
+  assert.ok(withHotspot.includes('function isHotspotAnswerCorrect'), 'shared scorer missing');
+  assert.ok(withHotspot.includes('node.type === "hotspot"'));
+  assert.match(withHotspot, /n\.type === 'quiz' \|\| n\.type === 'hotspot'/, 'hotspot points excluded from scoring');
+  assert.doesNotThrow(() => new Function(script));
+});
