@@ -8,7 +8,7 @@ import { LeftSidebar } from './components/sidebar/LeftSidebar';
 import { CanvasAdapter } from './components/canvas/CanvasAdapter';
 import { InspectorPanel } from './components/inspector/InspectorPanel';
 import { PageTabs } from './components/navigation/PageTabs';
-import { ScormPlayerModal } from './components/player/ScormPlayerModal';
+import { ScormPreviewModal } from './components/player/ScormPreviewModal';
 import { LmsDebuggerDrawer } from './components/lms/LmsDebuggerDrawer';
 import { AiPalette } from './components/ai/AiPalette';
 import { ScormExportModal } from './components/export/ScormExportModal';
@@ -48,7 +48,7 @@ export default function App() {
       {/* Global Modals & Drawers */}
       <DesktopMenuBridge />
       <GlobalCommandBar />
-      <ScormPlayerModal />
+      <ScormPreviewModal />
       <LmsDebuggerDrawer />
       <AiPalette />
       <ScormExportModal />

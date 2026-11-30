@@ -4,6 +4,23 @@ Versions follow [Semantic Versioning](https://semver.org/). The version in `pack
 single source of truth: it names the installer, appears in the title bar, and is written into every
 exported SCORM package as a comment, so a package on an LMS can always be traced to a build.
 
+## [1.2.0] - 2026-11-30
+
+### One player instead of two
+
+The preview was a separate React re-implementation of the player (747 lines) that had to be edited
+in lockstep with the generated package player. It had already drifted: narration played in neither
+until both were fixed, and every later feature had to be written twice.
+
+- Preview now renders the generated player HTML in an iframe and exposes the in-app mock LMS as
+  `window.API`, so the frame finds it exactly the way it finds an LMS in Moodle.
+- All runtime behaviour — navigation, quizzes, hotspots, embeds, narration, scoring, lesson status,
+  `suspend_data` — comes from the shipped player. The SCORM debugger still records the traffic.
+- Deleted `ScormPlayerModal.tsx` (747 lines) and `NarrationPlayer.tsx` (82 lines); the replacement is
+  ~100 lines.
+- Added a contract test asserting the player keeps the element ids and `window.parent.API` discovery
+  the preview depends on, so the two cannot silently diverge again.
+
 ## [1.1.1] - 2026-11-30
 
 ### Tooling

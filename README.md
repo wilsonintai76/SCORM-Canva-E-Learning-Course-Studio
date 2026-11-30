@@ -60,6 +60,14 @@ certificate — usually just you, for testing. Distributing to others needs a ce
 public CA; electron-builder picks it up through the same two environment variables. Never commit a
 `.pfx` file (`.gitignore` already blocks it).
 
+## Preview
+
+**Project Actions → Preview SCORM Player** loads the *generated* player HTML in an iframe — the same
+file that goes into the `.zip` — with the in-app mock LMS exposed as `window.API`. There is no second
+renderer to keep in sync: navigation, quizzes, hotspots, embedded activities, narration, scoring and
+`cmi.core.lesson_status` all behave exactly as they will in Moodle. The SCORM debugger records the
+same traffic. *Restart attempt* resets the mock and reloads the frame.
+
 ## Importing PDFs
 
 Existing decks and worksheets can be pulled straight into a course: **Project Actions → Import PDF

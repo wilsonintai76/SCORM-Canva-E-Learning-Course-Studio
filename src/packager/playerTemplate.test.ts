@@ -24,6 +24,28 @@ test('course JSON is safely embedded', () => {
   assert.ok(!html.includes('</script></script>'));
 });
 
+test('the player exposes the DOM contract the in-app preview depends on', () => {
+  // Preview loads this exact HTML in an iframe and drives it through these ids.
+  for (const id of [
+    'course-title',
+    'slide-stage',
+    'page-counter',
+    'progress-bar',
+    'status-badge',
+    'score-badge',
+    'btn-prev',
+    'btn-next',
+    'narration-bar',
+    'course-manifest',
+  ]) {
+    assert.ok(html.includes(`id="${id}"`), `missing element #${id}`);
+  }
+
+  // The preview supplies window.API on the host window; the player must look for it there.
+  assert.ok(html.includes('function findScormApi'), 'API discovery missing');
+  assert.match(html, /win\.parent/, 'API discovery must walk to the parent frame');
+});
+
 test('the player reports completion through the shared criteria resolver', () => {
   assert.ok(html.includes('function resolveLessonStatus'), 'resolver missing from the player');
   assert.match(html, /criteria:\s*completionCriteria/);
